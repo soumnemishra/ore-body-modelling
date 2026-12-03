@@ -1,0 +1,82 @@
+# ==============================================================================
+# Paterson Province 3D Geological Modeling Configuration
+# Geo-ResAttnCapsNet+ v3 — Rule-Guided Hierarchical Model
+# ==============================================================================
+
+# --- General ---
+seed: 42
+study_mode: "MT_SEARS"           # Options: MT_SEARS, RUDALL_REGION, FULL_PROVINCE
+device: "auto"                    # auto | cpu | cuda
+
+# --- Data Processing ---
+data:
+  excel_filename: "Mastersheet_Paterson_geology_azimuth_filled.xlsx"
+  sheet_name: "Common_Only"
+  composite_step_m: 5.0           # Downhole composite interval length (m)
+  min_holes_per_class: 5          # Classes with fewer holes -> 'Other'
+
+# --- Spatial / kNN ---
+spatial:
+  k_neighbors: 32                 # Number of nearest cross-borehole neighbors
+  aniso_z_scale: 8.0              # Vertical anisotropy factor for k-NN
+
+# --- Deep Learning Hyperparameters ---
+model:
+  rff_dim: 64                     # Random Fourier Feature frequencies
+  rff_scale: 2.0                  # RFF bandwidth
+  d_model: 128                    # Transformer hidden dimension
+  n_heads: 4                      # Multi-head attention heads
+  caps_dim: 16                    # Capsule vector dimension
+  routing_iters: 3                # Dynamic routing iterations
+  dropout: 0.15                   # Dropout rate
+
+training:
+  batch_size: 128
+  epochs_strat: 35                # Stage 1: Cover vs Basement
+  epochs_geo_model: 45            # Stage 2: Multi-class lithology
+  epochs_finetune: 8              # Fine-tuning on 100% data
+  lr: 1.5e-3
+  weight_decay: 1.0e-4
+  grad_clip: 2.0
+  n_folds: 5                     # Hole-grouped cross-validation folds
+
+# --- 3D Grid & Geological Clipping ---
+grid:
+  core_quantile_low: 0.02
+  core_quantile_high: 0.98
+  depth_quantile_floor: 0.95      # Stop block at 95th-pct drilled depth
+  max_support_dist_m: 850.0       # Mask voxels > this distance from boreholes
+  grid_dims: [80, 80, 50]         # nx, ny, nz => 320,000 voxels
+  upsample_factor: 2              # Cubic-spline upsampling for smooth layers
+
+# --- Post-processing ---
+postprocessing:
+  mc_dropout_passes: 16           # Monte-Carlo dropout stochastic passes
+  smooth_sigma: [1.1, 1.1, 0.8]  # Anisotropic 3D Gaussian smoothing
+  min_component_voxels: 8         # Remove isolated speckles smaller than this
+  slice_borehole_band_m: 300.0    # Project boreholes within ± this distance
+
+# --- Geological Color Palette ---
+colors:
+  "Quaternary sediments": "#f2dc7e"
+  "Calcrete":             "#e8cfa6"
+  "Silcrete":             "#c99b63"
+  "Sandstone":            "#d97736"
+  "Schist":               "#3b8c7c"
+  "Gneiss":               "#46699e"
+  "Granite":              "#c7544f"
+  "BIF":                  "#7b2d43"
+  "Amphibolite":          "#2d574b"
+  "Dolostone":            "#6ca6cd"
+  "Quartzite":            "#b8a9c9"
+  "Other":                "#8c929a"
+
+fallback_palette:
+  - "#2b5c8f"
+  - "#e6a12e"
+  - "#2e8b57"
+  - "#c44536"
+  - "#7a5195"
+  - "#8c564b"
+  - "#d972b0"
+  - "#6c757d"

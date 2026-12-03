@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>3D Geological Model Cross-Check & Validation Report</title>
+<style>
+  @page {
+    size: A4;
+    margin: 15mm 14mm 15mm 14mm;
+  }
+  body {
+    font-family: "Segoe UI", "Calibri", Arial, sans-serif;
+    font-size: 9.8pt;
+    line-height: 1.45;
+    color: #1f2937;
+    margin: 0;
+  }
+  .banner {
+    background: linear-gradient(135deg, #1b3a57 0%, #2b5c8f 100%);
+    color: #ffffff;
+    padding: 16px 20px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+  }
+  .banner .kicker {
+    font-size: 8.2pt;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    color: #cde3f7;
+    margin-bottom: 4px;
+  }
+  .banner .title {
+    font-size: 16pt;
+    font-weight: 700;
+    margin: 0 0 4px 0;
+  }
+  .banner .sub {
+    font-size: 9.2pt;
+    color: #e5eff8;
+    margin: 0;
+  }
+  .kpi-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    break-inside: avoid;
+  }
+  .kpi {
+    flex: 1;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-top: 3px solid #2b5c8f;
+    border-radius: 5px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .kpi .val {
+    font-size: 13.5pt;
+    font-weight: 700;
+    color: #1b3a57;
+  }
+  .kpi .lbl {
+    font-size: 7.8pt;
+    color: #475569;
+    margin-top: 2px;
+  }
+  h1 { display: none; }
+  h2 {
+    font-size: 12.2pt;
+    color: #1b3a57;
+    border-bottom: 2px solid #2b5c8f;
+    padding-bottom: 3px;
+    margin-top: 14px;
+    margin-bottom: 7px;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 10.5pt;
+    color: #2b5c8f;
+    margin-top: 10px;
+    margin-bottom: 4px;
+    page-break-after: avoid;
+  }
+  p { margin: 4px 0 7px 0; text-align: justify; }
+  ul, ol { margin: 4px 0 8px 0; padding-left: 18px; }
+  li { margin-bottom: 3px; }
+  code {
+    font-family: Consolas, monospace;
+    font-size: 8.6pt;
+    background: #f1f5f9;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0 10px 0;
+    font-size: 8.8pt;
+    break-inside: avoid;
+  }
+  th {
+    background: #1b3a57;
+    color: #ffffff;
+    text-align: left;
+    padding: 5px 7px;
+  }
+  td {
+    border: 1px solid #cbd5e1;
+    padding: 4px 7px;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  hr { border: none; border-top: 1px solid #cbd5e1; margin: 10px 0; }
+  .fig-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 6px;
+    background: #ffffff;
+    margin: 6px 0 8px 0;
+    break-inside: avoid;
+  }
+  .fig-card img {
+    width: 100%;
+    max-height: 94mm;
+    object-fit: contain;
+    display: block;
+  }
+  .fig-cap {
+    font-size: 8.4pt;
+    color: #334155;
+    margin-top: 6px;
+    line-height: 1.35;
+  }
+</style>
+</head>
+<body>
+  <div class="banner">
+    <div class="kicker">Independent Blind-Hole &amp; Multi-Baseline Validation Report</div>
+    <div class="title">3D Geological Model Cross-Check — Mt Sears Prospect</div>
+    <div class="sub">Geo-ResAttnCapsNet+ v3 · Evaluated on 50 Strictly Blind Boreholes (20% Holdout) · Grounded in Wellmann &amp; Caumon (2018)</div>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi"><div class="val">4.84 m</div><div class="lbl">Blind Unconformity MAE<br/>(97.8% within ±15 m)</div></div>
+    <div class="kpi"><div class="val">90.99%</div><div class="lbl">Blind Stage 1 Accuracy<br/>(Cover vs. Basement)</div></div>
+    <div class="kpi"><div class="val">0.5267</div><div class="lbl">3D Grid Macro-F1<br/>(Highest of All Models)</div></div>
+    <div class="kpi"><div class="val">11.1% → 63.8%</div><div class="lbl">Uncertainty Calibration<br/>(Q1 → Q4 Error Rate)</div></div>
+    <div class="kpi"><div class="val">99.27%</div><div class="lbl">Valid 3D Columns<br/>(Superposition Check)</div></div>
+  </div>
+  <h1>3D Geological Model Cross-Check & Validation Report</h1>
+<p><strong>Project:</strong> Paterson Province 3D Geological Modeling (<code>Geo-ResAttnCapsNet+ v3</code>) <strong>Study Area:</strong> Mt Sears Prospect (<code>Idemetsu/Uranerz JV - Mt Sears</code>, <code>248</code> boreholes, <code>4,018</code> 5 m composites) <strong>Validation Standard:</strong> Wellmann & Caumon (2018), <em>Advances in Geophysics</em> (Sections 3.2.4 & 4.3) <strong>Date:</strong> November 30, 2026</p>
+<hr/>
+<h2>1. Executive Summary</h2>
+<p>To independently cross-check that our 3D geological model predicts realistic subsurface geology <strong>between</strong> drillholes—rather than merely memorizing conditioned boreholes—we conducted a <strong>strict 20% Blind-Hole 3D Holdout & Multi-Baseline Cross-Check</strong>:</p>
+<ul>
+<li><strong>Zero Data Leakage:</strong> <code>50</code> complete boreholes (<code>20%</code> of Mt Sears) were held out completely from topography RBF fitting, coordinate normalization, anisotropic <span class="math">k</span>-NN lookup trees, neural training, and 3D borehole conditioning. The full 3D block was reconstructed solely from the remaining <code>198</code> (<code>80%</code>) boreholes and evaluated against the hidden <code>50</code> blind wells.</li>
+<li><strong>Unconformity Accuracy:</strong> Across <code>46</code> blind wells intersecting the Cover–Basement contact, the predicted 3D unconformity surface achieved <strong>MAE = <code>4.84 m</code></strong>, <strong>Median Error = <code>3.84 m</code></strong>, <strong>RMSE = <code>7.01 m</code></strong>, with <strong><code>97.83%</code> (<code>45/46</code>)</strong> within <code>±15 m</code> of logged depths. Blind collar topography MAE = <strong><code>1.83 m</code></strong>.</li>
+<li><strong>3D Voxel Lithology & Minority-Class Superiority:</strong> Evaluated at <code>754</code> hidden blind-hole coordinates inside the <strong>unconditioned</strong> 3D voxel block, <code>Geo-ResAttnCapsNet+ v3</code> achieved <strong><code>70.95%</code> accuracy</strong> and <strong><code>0.5267</code> Macro-F1</strong>—the <strong>highest Macro-F1</strong> across all tested models (beating 3D IDW <code>0.4252</code>, HistGradientBoosting <code>0.4566</code>, Random Forest <code>0.4622</code>, and Ungated CapsNet+ <code>0.4877</code>).</li>
+<li><strong>Calibrated Uncertainty:</strong> Blind-hole error increased strictly monotonically across MC-Dropout Shannon entropy quartiles: <strong><code>11.11%</code></strong> (Q1 confident) → <strong><code>16.49%</code></strong> (Q2) → <strong><code>24.87%</code></strong> (Q3) → <strong><code>63.83%</code></strong> (Q4 uncertain).</li>
+<li><strong>Stratigraphic Realism:</strong> Across <code>5,790</code> vertical 3D columns, <strong><code>99.27%</code></strong> obeyed valid Cover-over-Basement superposition (<code>0.73%</code> minor boundary inversions), with geologically realistic cover thickness (median <strong><code>6.7 m</code></strong>, mean <strong><code>11.1 m</code></strong>, 95th percentile <strong><code>30.3 m</code></strong>).</li>
+</ul>
+<hr/>
+<h2>2. Cross-Check Protocol (Strict Blind-Hole Isolation)</h2>
+<table><thead><tr><th>Pipeline Step</th><th>Modeling Set (<code>198</code> Holes, <code>80%</code>)</th><th>Blind Validation Set (<code>50</code> Holes, <code>20%</code>)</th></tr></thead><tbody><tr><td><strong>Collar Topography Surface (<code>Topo_RL</code>)</strong></td><td>Used to fit Thin-Plate-Spline RBF</td><td>Held out; tested against actual collar <code>RL</code> (<code>MAE = 1.83 m</code>)</td></tr><tr><td><strong>Coordinate Normalization & Domain Masks</strong></td><td>Fitted solely on <code>198</code> modeling holes</td><td>Transformed using modeling-set parameters only</td></tr><tr><td><strong>Anisotropic <span class="math">k</span>-NN Reference Tree</strong></td><td>Built solely from <code>198</code> modeling holes (<code>exclude_same_hole=True</code> on train)</td><td>Queried against <code>198</code> modeling holes only</td></tr><tr><td><strong>3D Voxel Grid & Borehole Conditioning</strong></td><td>Reconstructed & smoothed without blind wells (<code>hi_vol</code> unconditioned)</td><td>Evaluated directly inside reconstructed <code>(96×96×64)</code> 3D block</td></tr></tbody></table>
+<hr/>
+<h2>3. Quantitative Results</h2>
+<h3>3.1 Blind-Hole Model Benchmark (<code>20%</code> Unseen Boreholes)</h3>
+<table><thead><tr><th>Model</th><th>Accuracy (%)</th><th>Balanced Acc (%)</th><th>Macro-F1</th><th>Weighted-F1</th><th>Cohen Kappa</th></tr></thead><tbody><tr><td><strong>3D Anisotropic IDW</strong> (<code>k=32</code>, <code>aniso_z=8.0</code>)</td><td>68.81</td><td>48.84</td><td>0.4252</td><td>0.6999</td><td>0.4819</td></tr><tr><td><strong>Random Forest</strong> (<code>4D + kNN</code> features)</td><td><strong>76.46</strong></td><td>53.82</td><td>0.4622</td><td><strong>0.7474</strong></td><td><strong>0.5845</strong></td></tr><tr><td><strong>HistGradientBoosting</strong> (<code>4D + kNN</code> features)</td><td>75.00</td><td><strong>55.30</strong></td><td>0.4566</td><td>0.7465</td><td>0.5821</td></tr><tr><td><strong>Geo-ResAttnCapsNet+ v3 (Ungated)</strong></td><td>63.74</td><td>52.96</td><td>0.4877</td><td>0.6569</td><td>0.4561</td></tr><tr><td><strong>Geo-ResAttnCapsNet+ v3 (Hierarchical Point)</strong></td><td>65.54</td><td>53.13</td><td>0.5055</td><td>0.6778</td><td>0.4704</td></tr><tr><td><strong>Reconstructed 3D Voxel Grid (Unconditioned)</strong></td><td><strong>70.95</strong></td><td><strong>54.30</strong></td><td><strong>0.5267</strong></td><td><strong>0.7167</strong></td><td><strong>0.5297</strong></td></tr></tbody></table>
+<p><strong>Key Scientific Finding:</strong> Tree baselines (<code>Random Forest</code> / <code>HistGradientBoosting</code>) achieve higher raw accuracy by favoring majority units (<code>Metasediment</code>), resulting in weaker Macro-F1 (<code>0.4566–0.4622</code>). By contrast, <code>Geo-ResAttnCapsNet+ v3</code> with Focal-Margin loss + hierarchical Cover/Basement gating + 3D anisotropic Gaussian smoothing achieves the <strong>highest Macro-F1 (<code>0.5267</code>)</strong> and boosts point accuracy by <code>+5.4%</code> (<code>65.54% → 70.95%</code>), preserving minority units (<code>Permian sediments</code>, <code>Orthogneiss</code>, <code>Sandstone</code>).</p>
+<p><em>(Note: Under full 5-fold hole-grouped CV across all <code>248</code> holes, the hierarchical model achieved <code>90.74%</code> Stage 1 Cover/Basement accuracy and <code>72.60%</code> lithology accuracy, <code>0.5072</code> Macro-F1.)</em></p>
+<h3>3.2 Cover–Basement Unconformity & Topography Residuals (<code>46</code> Blind Wells)</h3>
+<table><thead><tr><th>Metric</th><th>Observed Value</th><th>Interpretation</th></tr></thead><tbody><tr><td><strong>Stage 1 Blind Cover/Basement Accuracy</strong></td><td><strong>90.99%</strong></td><td>Strong unseen-well separation of Cover vs. Basement</td></tr><tr><td><strong>Unconformity Elevation MAE</strong></td><td><strong>4.84 m</strong></td><td>Average vertical prediction error across <code>46</code> blind wells</td></tr><tr><td><strong>Unconformity Elevation Median Error</strong></td><td><strong>3.84 m</strong></td><td>Half of all unseen wells are within <code><4 m</code> of true contact</td></tr><tr><td><strong>Unconformity Elevation RMSE</strong></td><td><strong>7.01 m</strong></td><td>Includes 1 local outlier pocket (<code>~31 m</code> channel thickening)</td></tr><tr><td><strong>Wells Within <code>±15 m</code> Tolerance</strong></td><td><strong>97.83% (<code>45/46</code>)</strong></td><td>Consistent horizon geometry across the drilled corridor</td></tr><tr><td><strong>Blind Collar Topography MAE</strong></td><td><strong>1.83 m</strong></td><td>Smooth TPS-RBF ground surface accurately tracks terrain</td></tr></tbody></table>
+<h3>3.3 Uncertainty Calibration on Blind Holes (<code>754</code> Voxel Composites)</h3>
+<table><thead><tr><th>Uncertainty Quartile</th><th>Entropy Range</th><th>Mean Entropy</th><th>Blind-Hole Composites</th><th>Blind Error Rate (%)</th><th>Blind Accuracy (%)</th></tr></thead><tbody><tr><td><strong>Q1 (Highest Confidence)</strong></td><td><code>0.254 – 0.365</code></td><td>0.3048</td><td>189</td><td><strong>11.11%</strong></td><td><strong>88.89%</strong></td></tr><tr><td><strong>Q2</strong></td><td><code>0.365 – 0.483</code></td><td>0.4376</td><td>188</td><td><strong>16.49%</strong></td><td><strong>83.51%</strong></td></tr><tr><td><strong>Q3</strong></td><td><code>0.483 – 0.664</code></td><td>0.5638</td><td>189</td><td><strong>24.87%</strong></td><td><strong>75.13%</strong></td></tr><tr><td><strong>Q4 (Lowest Confidence)</strong></td><td><code>0.664 – 0.944</code></td><td>0.7658</td><td>188</td><td><strong>63.83%</strong></td><td><strong>36.17%</strong></td></tr></tbody></table>
+<p>Error increases monotonically from <code>11.11%</code> (Q1) to <code>63.83%</code> (Q4), validating that MC-Dropout Shannon entropy reliably identifies under-constrained zones for infill drilling.</p>
+<h3>3.4 Stratigraphic Realism & Thickness Audit (<code>5,790</code> 3D Columns)</h3>
+<ul>
+<li><strong>Valid Stratigraphic Columns:</strong> <code>5,748 / 5,790</code> (<code>99.27%</code>) obey valid Cover-over-Basement stacking (<code>0.73%</code> inversion rate).</li>
+<li><strong>Predicted Cover Thickness (<code>Topo_RL - Unconformity_Z</code>):</strong> Mean <strong><code>11.1 m</code></strong>, Median <strong><code>6.7 m</code></strong>, 95th percentile <strong><code>30.3 m</code></strong>—consistent with shallow Cainozoic/Permian regolith cover over Rudall/Throssell basement at Mt Sears.</li>
+</ul>
+<hr/>
+<h2>4. Visual Validation Proof</h2>
+<ul>
+<li><strong>Figure 1 (<code>outputs_validation/01_blind_hole_3d_validation_slices.png</code>):</strong> E–W, N–S, and Plan slices through the <strong>80%-trained unconditioned 3D volume</strong> overlaid exclusively with the <strong>hidden <code>20%</code> blind boreholes</strong>, alongside the predicted vs. logged Unconformity elevation scatter plot (<code>MAE = 4.8 m</code>, <code>RMSE = 7.0 m</code>).</li>
+<li><strong>Figure 2 (<code>outputs_validation/02_benchmark_and_uncertainty_calibration.png</code>):</strong> Multi-baseline benchmark bar chart, monotonic uncertainty calibration curve (<code>11.1% → 63.8%</code>), and predicted Cover Thickness map with blind-well residuals.</li>
+</ul>
+<hr/>
+
+    <div class="fig-card">
+      <img src="file:///E:/vikram-sodhi-project/ore-body-mdoelling/outputs_validation/01_blind_hole_3d_validation_slices.png" alt="Blind-hole 3D cross-sections and unconformity scatter"/>
+      <div class="fig-cap"><strong>Figure 1:</strong> Blind-hole cross-check — E–W, N–S, and horizontal plan slices of the unconditioned 80%-hole 3D model overlaid solely with the 50 strictly hidden blind wells, plus Unconformity elevation residual scatter (MAE = 4.8 m, RMSE = 7.0 m, 97.8% within ±15 m).</div>
+    </div>
+    <div class="fig-card">
+      <img src="file:///E:/vikram-sodhi-project/ore-body-mdoelling/outputs_validation/02_benchmark_and_uncertainty_calibration.png" alt="Baseline benchmark, uncertainty calibration, and cover thickness"/>
+      <div class="fig-cap"><strong>Figure 2:</strong> (Left) Blind-hole benchmark across 6 models showing highest Macro-F1 (0.5267) for the reconstructed 3D model; (Center) Monotonic uncertainty calibration curve (11.1% error in Q1 to 63.8% in Q4); (Right) Predicted Cover Thickness map with blind-well unconformity residuals.</div>
+    </div>
+    
+<h2>5. External Ground-Truth Cross-Check Plan (Beyond Drillhole Logs)</h2>
+<p>While blind-hole holdout validates interpolation <em>inside</em> the drillhole dataset, independent external validation against regional geoscience data (Wellmann & Caumon, Sec. 1.3 & 4.3.2) can be performed via:</p>
+<ol start="1">
+<li><strong>GSWA GeoVIEW.WA Geological Maps:</strong> Overlaying our horizontal plan slice (<code>Z ≈ 300 m</code>) and Cover–Basement unconformity against the public <strong>Geological Survey of Western Australia (GSWA) 1:500,000 Interpreted Bedrock Geology</strong> and <strong>1:250,000 Surface Regolith</strong> maps for Mt Sears (MGA Zone 51) to confirm regional NW–SE Paterson strike alignment.</li>
+<li><strong>GSWA Aeromagnetic / Gravity Anomaly Overlay (Phase 2):</strong> Comparing basement unit boundaries (<code>Metasediment</code> vs. <code>Orthogneiss</code> vs. <code>Throssell Range Sandstone</code>) and high-entropy zones against Total Magnetic Intensity (TMI) and Bouguer gravity lineaments to constrain undrilled faults and deep contacts.</li>
+</ol>
+</body>
+</html>

@@ -1,0 +1,51 @@
+# ==============================================================================
+# Full Paterson Province Configuration — Aligned 20-Class Grouped ROCK_TYPE
+# Geo-ResAttnCapsNet+ v3 — Rule-Guided Hierarchical Model
+# ==============================================================================
+
+seed: 42
+study_mode: "FULL_PROVINCE"
+device: "cpu"
+
+data:
+  excel_filename: "Mastersheet_Paterson_geology_grouped_aligned.xlsx"
+  sheet_name: "Common_Only"
+  composite_step_m: 5.0
+  min_holes_per_class: 5
+
+spatial:
+  k_neighbors: 32
+  aniso_z_scale: 8.0
+
+model:
+  rff_dim: 64
+  rff_scale: 2.0
+  d_model: 128
+  n_heads: 4
+  caps_dim: 16
+  routing_iters: 3
+  dropout: 0.15
+
+training:
+  batch_size: 1024
+  epochs_strat: 5
+  epochs_geo_model: 7
+  epochs_finetune: 3
+  lr: 3.0e-3
+  weight_decay: 1.0e-4
+  grad_clip: 2.0
+  n_folds: 3
+
+grid:
+  core_quantile_low: 0.02
+  core_quantile_high: 0.98
+  depth_quantile_floor: 0.95
+  max_support_dist_m: 6000.0
+  grid_dims: [60, 60, 36]
+  upsample_factor: 2
+
+postprocessing:
+  mc_dropout_passes: 4
+  smooth_sigma: [1.0, 1.0, 0.7]
+  min_component_voxels: 6
+  slice_borehole_band_m: 3500.0

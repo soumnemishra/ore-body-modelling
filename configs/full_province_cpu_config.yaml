@@ -1,0 +1,77 @@
+# ==============================================================================
+# Full Paterson Province Configuration (CPU-Scaled)
+# Geo-ResAttnCapsNet+ v3 — Rule-Guided Hierarchical Model
+# ==============================================================================
+
+seed: 42
+study_mode: "FULL_PROVINCE"
+device: "cpu"
+
+data:
+  excel_filename: "Mastersheet_Paterson_geology_azimuth_filled.xlsx"
+  sheet_name: "Common_Only"
+  composite_step_m: 5.0
+  min_holes_per_class: 5
+
+spatial:
+  k_neighbors: 32
+  aniso_z_scale: 8.0
+
+model:
+  rff_dim: 64
+  rff_scale: 2.0
+  d_model: 128
+  n_heads: 4
+  caps_dim: 16
+  routing_iters: 3
+  dropout: 0.15
+
+training:
+  batch_size: 1024
+  epochs_strat: 5
+  epochs_geo_model: 7
+  epochs_finetune: 3
+  lr: 3.0e-3
+  weight_decay: 1.0e-4
+  grad_clip: 2.0
+  n_folds: 3
+
+grid:
+  core_quantile_low: 0.02
+  core_quantile_high: 0.98
+  depth_quantile_floor: 0.95
+  max_support_dist_m: 6000.0      # Scaled to regional ~3.5 km voxel spacing
+  grid_dims: [60, 60, 36]         # 129,600 voxels (~3.5 km x 4.7 km x 8.5 m)
+  upsample_factor: 2              # 120 x 120 x 72 smooth upsampled volume
+
+postprocessing:
+  mc_dropout_passes: 4
+  smooth_sigma: [1.0, 1.0, 0.7]
+  min_component_voxels: 6
+  slice_borehole_band_m: 3500.0   # Project boreholes within +-3.5 km onto slices
+
+colors:
+  "Quaternary sediments":    "#f2dc7e"
+  "Calcrete":                "#e8cfa6"
+  "Silcrete":                "#c99b63"
+  "Ferricrete / laterite":   "#b5651d"
+  "Sandstone":               "#d97736"
+  "Shale / mudstone":        "#7f8c8d"
+  "Dolostone":               "#6ca6cd"
+  "Limestone":               "#87ceeb"
+  "Carbonate rocks":         "#4fa3c7"
+  "Quartzite":               "#b8a9c9"
+  "Schist":                  "#3b8c7c"
+  "Gneiss":                  "#46699e"
+  "Quartzofeldspathic rock": "#9b7cb8"
+  "Mylonite":                "#5c4d7d"
+  "Granite":                 "#c7544f"
+  "Pegmatite":               "#e07a9a"
+  "Quartz vein / quartz":    "#f5f5dc"
+  "BIF":                     "#7b2d43"
+  "Amphibolite":             "#2d574b"
+  "Mafic igneous rocks":     "#1b4332"
+  "Basalt":                  "#343a40"
+  "Dolerite":                "#495057"
+  "Breccia":                 "#a0522d"
+  "Other":                   "#adb5bd"

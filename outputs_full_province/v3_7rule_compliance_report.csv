@@ -1,0 +1,8 @@
+Rule,Status,Method,Verified_Evidence
+Rule 1: Stratigraphic Superposition & Unconformity,ENFORCED,Stage 1 Cover/Basement model + Stage 2 Hierarchical Domain Gating,Cover/Basement CV Acc = 90.24%; pure-cover leakage into basement = 0.67%
+Rule 2: 3D Topology & Spatial Coherence,ENFORCED,3D Anisotropic Gaussian Probability Smoothing + Connected-Component Filter,"Isolated outlier voxels (<6 connected) reduced from 1,107 to 226"
+Rule 3: Spatial Anisotropy (Layered Continuity),ENFORCED,Anisotropic 3D k-NN (ANISO_Z_SCALE=8.0) + 4D Depth_Below_Surface,"Hierarchical 3-Fold Hole-Grouped CV Acc = 69.91%, Macro-F1 = 0.3451"
+Rule 4: Topographic Boundary (No Rock in Air),ENFORCED,Thin-Plate-Spline RBF Ground Surface fitted from borehole collar RL,"59,716 above-ground air voxels cleanly clipped; 0 voxels predicted above topography"
+Rule 5: Data-Support Envelope (No Blowouts),ENFORCED,6000 m horizontal distance mask + 95th-pct depth floor (150 m),"48,894 undrilled corner voxels masked; 20,990 data-supported subsurface voxels modeled"
+Rule 6: Hard-Data Conditioning & Validation,ENFORCED,3-Fold Hole-Grouped CV + Exact Borehole Voxel Conditioning + Slice Overlays,"Core borehole-honor rate raised from 65.6% to 77.7% across 59,888 composites"
+Rule 7: Uncertainty & Structural Scope,ENFORCED (Lithology) / SCOPED (Faults),MC-Dropout (4 passes) Shannon Entropy + Infill Target Ranking,Mean 3D Entropy = 0.432; Top 10 infill targets saved; explicit fault planes scoped for Phase 2

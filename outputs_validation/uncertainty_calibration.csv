@@ -1,0 +1,5 @@
+Quartile,Entropy_Range,Mean_Entropy,N_Composites,Blind_Error_Rate_Pct,Blind_Accuracy_Pct
+Q1,0.254–0.365,0.3048,189,11.11,88.89
+Q2,0.365–0.483,0.4376,188,16.49,83.51
+Q3,0.483–0.664,0.5638,189,24.87,75.13
+Q4,0.664–0.944,0.7658,188,63.83,36.17

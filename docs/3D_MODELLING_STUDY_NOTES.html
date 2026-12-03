@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>3-D Structural Geological Models — Study Notes & Upgrade Roadmap</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 15mm 16mm 15mm;
+  }
+  body {
+    font-family: "Segoe UI", "Calibri", Arial, sans-serif;
+    font-size: 10.2pt;
+    line-height: 1.48;
+    color: #1f2937;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .banner {
+    background: linear-gradient(135deg, #1b3a57 0%, #2b5c8f 100%);
+    color: #ffffff;
+    padding: 18px 22px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+  }
+  .banner .kicker {
+    font-size: 8.5pt;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #cde3f7;
+    margin-bottom: 4px;
+  }
+  .banner .title {
+    font-size: 17pt;
+    font-weight: 700;
+    margin: 0 0 6px 0;
+  }
+  .banner .sub {
+    font-size: 9.5pt;
+    color: #e5eff8;
+    margin: 0;
+  }
+  h1 {
+    display: none;
+  }
+  h2 {
+    font-size: 13pt;
+    color: #1b3a57;
+    border-bottom: 2px solid #2b5c8f;
+    padding-bottom: 4px;
+    margin-top: 18px;
+    margin-bottom: 8px;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 11pt;
+    color: #2b5c8f;
+    margin-top: 12px;
+    margin-bottom: 5px;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 5px 0 8px 0;
+    text-align: justify;
+  }
+  ul, ol {
+    margin: 4px 0 10px 0;
+    padding-left: 20px;
+  }
+  li {
+    margin-bottom: 4px;
+  }
+  li.sub-li {
+    list-style-type: circle;
+    margin-left: 18px;
+    color: #374151;
+  }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 9pt;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  .math {
+    font-family: "Cambria Math", "Times New Roman", serif;
+    font-style: italic;
+    color: #111827;
+  }
+  .eq-block {
+    background: #f8fafc;
+    border-left: 3px solid #2b5c8f;
+    padding: 8px 14px;
+    margin: 8px 0 10px 0;
+    font-family: "Cambria Math", "Times New Roman", serif;
+    font-size: 11pt;
+    text-align: center;
+    break-inside: avoid;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 12px 0;
+    font-size: 9.2pt;
+    break-inside: avoid;
+  }
+  th {
+    background: #1b3a57;
+    color: #ffffff;
+    text-align: left;
+    padding: 6px 8px;
+    font-weight: 600;
+  }
+  th code {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+  }
+  td {
+    border: 1px solid #cbd5e1;
+    padding: 5px 8px;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td {
+    background: #f8fafc;
+  }
+  hr {
+    border: none;
+    border-top: 1px solid #cbd5e1;
+    margin: 12px 0;
+  }
+  .diagram-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #f8fafc;
+    padding: 10px 12px;
+    margin: 10px 0 14px 0;
+    break-inside: avoid;
+  }
+  .diagram-caption {
+    font-size: 8.8pt;
+    color: #475569;
+    text-align: center;
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+  <div class="banner">
+    <div class="kicker">Paterson Province 3D Geological Modeling — Technical Reference</div>
+    <div class="title">3-D Structural Geological Models: Concepts, Methods &amp; Uncertainties</div>
+    <div class="sub">Comprehensive Study Notes on Wellmann &amp; Caumon (2018) &amp; System Improvement Roadmap for Geo-ResAttnCapsNet+ v3</div>
+  </div>
+  <div class="diagram-box">
+    <svg viewBox="0 0 760 125" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+      <rect x="8" y="16" width="165" height="92" rx="6" fill="#e8f1fa" stroke="#2b5c8f" stroke-width="1.5"/>
+      <text x="90" y="36" font-size="11" font-weight="bold" fill="#1b3a57" text-anchor="middle">1. Geologic Realism</text>
+      <text x="90" y="54" font-size="9" fill="#334155" text-anchor="middle">Superposition &amp; Unconformities</text>
+      <text x="90" y="70" font-size="9" fill="#334155" text-anchor="middle">Discrete Interfaces &amp; Topology</text>
+      <text x="90" y="86" font-size="9" fill="#334155" text-anchor="middle">Tiers A (Layers) to C (Poly-deformed)</text>
+
+      <line x1="173" y1="62" x2="197" y2="62" stroke="#2b5c8f" stroke-width="2"/>
+      <polygon points="197,57 205,62 197,67" fill="#2b5c8f"/>
+
+      <rect x="205" y="16" width="165" height="92" rx="6" fill="#e9f5f2" stroke="#3b8c7c" stroke-width="1.5"/>
+      <text x="287" y="36" font-size="11" font-weight="bold" fill="#1e564c" text-anchor="middle">2. 3D Representations</text>
+      <text x="287" y="54" font-size="9" fill="#334155" text-anchor="middle">2.5-D Maps vs. Explicit TIN/DSI</text>
+      <text x="287" y="70" font-size="9" fill="#334155" text-anchor="middle">Implicit Scalar Fields s(x) &amp; t(x)</text>
+      <text x="287" y="86" font-size="9" fill="#334155" text-anchor="middle">Boolean Truncation &amp; Anisotropy</text>
+
+      <line x1="370" y1="62" x2="394" y2="62" stroke="#3b8c7c" stroke-width="2"/>
+      <polygon points="394,57 402,62 394,67" fill="#3b8c7c"/>
+
+      <rect x="402" y="16" width="165" height="92" rx="6" fill="#fdf3e7" stroke="#d97736" stroke-width="1.5"/>
+      <text x="484" y="36" font-size="11" font-weight="bold" fill="#8a4414" text-anchor="middle">3. Uncertainty (UQ)</text>
+      <text x="484" y="54" font-size="9" fill="#334155" text-anchor="middle">Type 1 (Data) / Type 2 / Type 3</text>
+      <text x="484" y="70" font-size="9" fill="#334155" text-anchor="middle">Monte Carlo Realizations P_C(x)</text>
+      <text x="484" y="86" font-size="9" fill="#334155" text-anchor="middle">Shannon Entropy H(x) &amp; V(x)</text>
+
+      <line x1="567" y1="62" x2="591" y2="62" stroke="#d97736" stroke-width="2"/>
+      <polygon points="591,57 599,62 591,67" fill="#d97736"/>
+
+      <rect x="599" y="16" width="153" height="92" rx="6" fill="#f9ebea" stroke="#c7544f" stroke-width="1.5"/>
+      <text x="675" y="36" font-size="11" font-weight="bold" fill="#7f2925" text-anchor="middle">4. GeoResAttnCapsNet+</text>
+      <text x="675" y="54" font-size="9" fill="#334155" text-anchor="middle">Stage 1 Unconformity Gate</text>
+      <text x="675" y="70" font-size="9" fill="#334155" text-anchor="middle">4D RFF + Aniso k-NN + CapsNet</text>
+      <text x="675" y="86" font-size="9" fill="#334155" text-anchor="middle">Next: Local Aniso + Benchmarks</text>
+    </svg>
+    <div class="diagram-caption">Figure 1: Synthesis pipeline connecting Wellmann &amp; Caumon (2018) principles to Geo-ResAttnCapsNet+ v3.</div>
+  </div>
+  <h1>Comprehensive Study Notes: 3-D Structural Geological Models (Wellmann & Caumon, 2018)</h1>
+<p><strong>Source Document:</strong> <code>3d-modelling.pdf</code> — <em>3-D Structural Geological Models: Concepts, Methods, and Uncertainties</em> <strong>Authors:</strong> Florian Wellmann (RWTH Aachen University) & Guillaume Caumon (Université de Lorraine, GeoRessources) <strong>Publication:</strong> Preprint submitted to <em>Advances in Geophysics</em>, September 2018 (96 pages) <strong>Purpose of These Notes:</strong> Deep technical synthesis of the foundational theory in <code>3d-modelling.pdf</code>, explicitly mapped to our Paterson Province 3D geological modeling codebase (<code>Geo-ResAttnCapsNet+ v3</code>) to guide thesis defense and design the next generation of system upgrades.</p>
+<hr/>
+<h2>Executive Summary</h2>
+<p>Subsurface Earth modeling is inherently <strong>underdetermined</strong>: direct observations (outcrops, drillholes) sample a tiny fraction of 3D space, while geophysical measurements provide indirect, non-unique responses. Wellmann & Caumon (2018) formalize how structural geological models bridge raw data, geophysical inversion, and geological reasoning ("geologic realism"). Their central thesis rests on two pillars:</p>
+<ol start="1">
+<li><strong>Mathematical & Topological Consistency:</strong> Geological boundaries (stratigraphic horizons, unconformities, faults, intrusions) cannot be interpolated independently like generic point clouds—they obey chronological and topological rules (Steno's superposition, cross-cutting, truncation) formalized via basis functions, indicator domains, and implicit scalar fields.</li>
+<li><strong>Uncertainty Quantification (UQ) Is Mandatory, Not Optional:</strong> Because every modeling step—from conceptual interpretation down to borehole positioning—introduces uncertainty, a single deterministic 3D model hides risk. Modern geomodeling treats a model as an ensemble <span class="math">&theta; = f(<b>x</b>; &Phi;, m, &alpha;, &kappa;, &beta;, &Omega;)</span> and communicates spatial uncertainty using probability fields, variance, and Shannon cell entropy.</li>
+</ol>
+<hr/>
+<h2>1. Introduction, Geologic Realism & Two Viewpoints (Section 1, pp. 4–19)</h2>
+<h3>1.1 Geologic Realism & Model Complexity (Sec. 1.1)</h3>
+<ul>
+<li><strong>Geologic Realism:</strong> We cannot simulate billions of years of coupled thermo-hydro-mechanical Earth evolution to honor drillholes. Instead, structural geomodels abstract geological history into <strong>3D discrete interfaces</strong> (horizons, unconformities, faults, intrusions) representing sharp boundaries in rock properties.</li>
+<li><strong>Hierarchy of Scales:</strong> Structural geomodels act as the <strong>framework</strong> (macro-scale boundaries) inside which finer-scale property models (e.g., geostatistical grade/porosity simulation) operate.</li>
+<li><strong>Three Tiers of Structural Complexity (Fig. 2):</strong></li>
+</ul>
+<ol start="1">
+<li><strong>Tier A — Sub-horizontal / Conformal Layers:</strong> Single-valued elevation <span class="math">z = f(x, y)</span> per unit; layers do not cross. Solvable by 2D maps, splines, or 2.5-D extrusion.</li>
+<li><strong>Tier B — Faults & Fault Networks:</strong> Discontinuous offsets across slip surfaces; reverse/thrust faults create <strong>interface doubling</strong> (two <span class="math">z</span>-values at the same <span class="math">(x,y)</span>), breaking standard 2D map interpolation.</li>
+<li><strong>Tier C — Poly-Deformed & Complex Interactions:</strong> Multiple sedimentary cycles with angular <strong>unconformities</strong>, overturned folds, intrusions, and domes. Demands full 3D explicit boundary representations or 3D implicit scalar fields.</li>
+</ol>
+<h3>1.2 Data-Driven vs. Geomodel-Driven Viewpoints (Sec. 1.2, Fig. 3)</h3>
+<table><thead><tr><th>Dimension</th><th>Data-Driven Viewpoint (Geophysics / Pure ML)</th><th>Geomodel-Driven Viewpoint (Structural Geology)</th></tr></thead><tbody><tr><td><strong>Primary Inputs</strong></td><td>Indirect physical measurements (gravity, magnetics, seismic, wireline) or raw point labels</td><td>Direct geological observations (outcrops, drillcore) + conceptual history</td></tr><tr><td><strong>Core Mechanism</strong></td><td>Processing, smoothness-regularized inversion, or unconstrained ML classification</td><td>Conceptual model <span class="math">&rarr;</span> mathematical interpolator <span class="math">&rarr;</span> geometric boundary model</td></tr><tr><td><strong>Strengths</strong></td><td>Quantitative, reproducible, honors physical data</td><td>Preserves sharp geological contacts, stratigraphy, and prior knowledge</td></tr><tr><td><strong>Weaknesses</strong></td><td>Ill-posed non-uniqueness; smooth fields smear sharp contacts and violate stratigraphy</td><td>Hermeneutic subjectivity (Frodeman, 1995); risk of over-interpreting sparse data</td></tr><tr><td><strong>Synthesis</strong></td><td><strong>Shared / Common Earth Model</strong> & <strong>Joint Inversion:</strong> Use geological models as structural priors/parameterizations for inversion and ML, and update geomodels with quantitative data.</td></tr></tbody></table>
+<h3>1.3 Typical Input Data & Its Biases (Sec. 1.3, Fig. 4)</h3>
+<ul>
+<li><strong>Surface Data & Maps:</strong> Outcrop lithology, strikes/dips, remote sensing / LiDAR; high resolution at surface, zero penetration at depth.</li>
+<li><strong>Borehole Data:</strong> Core logs and wireline logs offer high vertical resolution at 1D lines, <strong>but suffer severe spatial sampling bias</strong> (drilling clusters around mineral targets, leaving barren flanks unsampled) and cannot directly show geometry between holes.</li>
+<li><strong>Geophysical Surveys & Flow Data:</strong> Reflection seismic (2D/3D) images structural interfaces directly; potential-field data (gravity/magnetics) provide regional 2D/3D coverage with depth ambiguity; flow/pressure data constrain connectivity.</li>
+<li><strong>Mathematical Abstraction of Inputs:</strong> Almost all inputs reduce to:</li>
+</ul>
+<ol start="1">
+<li><strong>Interface points</strong> (exact contact locations),</li>
+<li><strong>Interval data</strong> (presence/absence of unit inside a depth interval—typical of drillhole logs), and</li>
+<li><strong>Trend / Orientation data</strong> (dip, azimuth, fold axis, thickness, fault throw).</li>
+</ol>
+<hr/>
+<h2>2. Classification & Origin of Uncertainties (Section 2, pp. 20–27)</h2>
+<h3>2.1 Where Uncertainty Enters Model Construction (Sec. 2.1, Fig. 5)</h3>
+<ol start="1">
+<li><strong>Conceptual Model:</strong> Lack of geological knowledge, personal experience, and cognitive biases (anchoring, availability bias — Tversky & Kahneman, 1974; Bond et al., 2007/2012).</li>
+<li><strong>Mathematical Model Structure:</strong> Number of horizons, number of faults, fault network topology, and chronological order.</li>
+<li><strong>Model & Interpolation Parameters:</strong> Variogram range/nugget, RBF kernel/smoothing weights, anisotropy ratios.</li>
+<li><strong>Input Data & Measurements:</strong> GPS collar error, downhole survey deviation, wireline/logging ambiguity, seismic time-to-depth velocity errors.</li>
+</ol>
+<h3>2.2 Taxonomies of Uncertainty (Sec. 2.1 & 5.1.3)</h3>
+<ul>
+<li><strong>Geological Process Taxonomy (Mann, 1993; Wellmann et al., 2010b):</strong></li>
+<li><strong>Type 1:</strong> Observation error, bias, and measurement imprecision (position/depth of contacts).</li>
+<li><strong>Type 2:</strong> Natural spatial variability and interpolation/extrapolation error away from observations.</li>
+<li><strong>Type 3:</strong> Ignorance, incomplete structural knowledge, and conceptual simplification.</li>
+<li><strong>UQ Taxonomy (Kiureghian & Ditlevsen, 2009):</strong></li>
+<li><strong>Epistemic (systematic):</strong> Reducible in principle with more drillholes, geophysics, or better physics.</li>
+<li><strong>Aleatory (stochastic):</strong> Irreducible natural heterogeneity below model resolution.</li>
+<li><strong>Directional Data Rule (Sec. 2.2.2):</strong> Planar orientations (dip/azimuth) live on a sphere and must be modeled with spherical distributions (<strong>Fisher-Bingham / von Mises-Fisher</strong>), never naive independent Gaussians.</li>
+<li><strong>Polanyi's Knowledge Hierarchy (Sec. 2.2.3):</strong> <em>Explicit</em> (tables/databases) <span class="math">&rarr;</span> <em>Implicit</em> (expert rules that can be formalized) <span class="math">&rarr;</span> <em>Tacit</em> (expert intuition, addressed via structured elicitation).</li>
+</ul>
+<hr/>
+<h2>3. Geological Modeling Methods (Section 3, pp. 28–46)</h2>
+<h3>3.1 Unified Mathematical Formalism (Sec. 3.1.1, Eqs. 1–8)</h3>
+<p>All 3D geomodels can be written via basis functions <span class="math">&phi;<sub>k</sub>(<b>x</b>)</span>:</p>
+<ul>
+<li><strong>Global Field (Eq. 1):</strong> <span class="math">m(<b>x</b>) = &sum;<sub>k=1</sub><sup>K</sup> m<sub>k</sub> &phi;<sub>k</sub>(<b>x</b>)</span> — e.g., regular Cartesian voxels (<code>Fig. 6a</code>), which cause <strong>stair-stepping</strong> unless aligned or refined.</li>
+<li><strong>Domain Decomposition / "Cookie-Cutter" (Eqs. 2–3):</strong> Subdivide space into <span class="math">J</span> regions <span class="math">\R<sub>1</sub>, \dots, R<sub>J</sub>\</span> with binary indicator functions <span class="math"><b>1</b><sub>j</sub>(<b>x</b>)</span>:</li>
+</ul>
+<div class="eq-block">m(<b>x</b>) = &sum;<sub>j=1</sub><sup>J</sup> <b>1</b><sub>j</sub>(<b>x</b>) [&sum;<sub>k=1</sub><sup>K</sup> m<sub>k</sub> &phi;<sub>k</sub>(<b>x</b>)]</div>
+<ul>
+<li><strong>Hard vs. Soft Truncation at Unconformities (Fig. 7, Eqs. 4–6):</strong></li>
+<li><em>Hard truncation:</em> Remesh horizon <span class="math">H</span> so it terminates on erosion surface <span class="math">E</span>.</li>
+<li><em>Soft truncation:</em> Multiply horizon representation by the half-space indicator <span class="math"><b>1</b><sub>E<sup>-</sup></sub>(<b>x</b>)</span> below unconformity <span class="math">E</span>. <em>(Note: Our Stage 1 Cover/Basement domain gate is a probabilistic soft-truncation operator.)</em></li>
+<li><strong>Stratigraphic Coordinates / "Russian Dolls" (Eqs. 7–8, Fig. 6d):</strong> Replace Euclidean <span class="math"><b>x</b></span> with intermediate depositional coordinates <span class="math"><b>u</b>(<b>x</b>) = [u(<b>x</b>), v(<b>x</b>), t(<b>x</b>)]</span> where <span class="math">t(<b>x</b>)</span> represents relative geological time, aligning anisotropy along folded bedding.</li>
+</ul>
+<h3>3.2 Stratigraphy, Tectonics & Modeling Workflows (Sec. 3.1.2–3.1.4)</h3>
+<ul>
+<li><strong>Stratigraphic Column (Fig. 8):</strong> Captures vertical stacking and boundary types: <em>proportional/conformable</em>, <em>eroded</em> (unconformable top), <em>baselap</em> (unconformable base), or <em>eroded + baselap</em>.</li>
+<li><strong>Tectonic & Epigenic Structures (Sec. 3.1.3):</strong></li>
+<li><em>Intrusions</em> cross-cut and truncate older host rock.</li>
+<li><em>Folds</em> exhibit higher curvature along the shortening axis and should be roughly developable.</li>
+<li><em>Faults</em> are zero-thickness slip surfaces with tip lines, branch lines (X, <span class="math">&lambda;</span>, Y contacts), and discontinuous displacement across blocks.</li>
+<li><em>Epigenic overprinting</em> (alteration, mineralization, weathering/calcrete/silcrete) overprints host structures and is often modeled using distance-to-surface or distance-to-fracture latent fields.</li>
+<li><strong>Modeling Order (Sec. 3.1.4):</strong> Conceptually build oldest-to-youngest (<em>"an older event cannot modify a younger one"</em>), though commercial packages (SKUA-Gocad, Petrel, Geomodeller) often model major <strong>discontinuities (faults, unconformities, intrusions) first</strong> and strata second within each bounded block.</li>
+</ul>
+<h3>3.3 Numerical Representations & Interpolation (Sec. 3.2, Fig. 9)</h3>
+<ol start="1">
+<li><strong>2.5-D / Map & Pillar Methods (Sec. 3.2.1):</strong></li>
+</ol>
+<ul>
+<li>Interpolate <span class="math">z(x,y) = &sum; c<sub>i</sub> &chi;<sub>i</sub>(x,y) + &sum; d<sub>l</sub> p<sub>l</sub>(x,y)</span> via <strong>RBF</strong>, <strong>Universal Kriging</strong> (variogram covariance), <strong>IDW</strong>, or <strong>Natural Neighbors</strong> (Voronoi).</li>
+<li><em>Pillar models</em> interpolate along fault-tangent vectors, but fail for intersecting faults of varied dips, overturned folds, or intrusions.</li>
+</ul>
+<ol start="2">
+<li><strong>Full 3-D Explicit Methods (Sec. 3.2.2):</strong></li>
+</ol>
+<ul>
+<li>Triangulated Irregular Networks (TINs) smoothed via <strong>Discrete Smooth Interpolation (DSI)</strong>, or parametric <strong>NURBS / T-Splines</strong>.</li>
+<li><em>Major drawback:</em> Independently interpolated surfaces cross or leave watertight gaps, requiring tedious manual CAD trimming/stitching.</li>
+</ul>
+<ol start="3">
+<li><strong>Full 3-D Implicit Methods (Sec. 3.2.3):</strong></li>
+</ol>
+<ul>
+<li>Represent geological boundaries as <strong>iso-surfaces (level sets)</strong> <span class="math">s(<b>x</b>) = c</span> of a 3D scalar field (signed distance or relative geological time <span class="math">t(<b>x</b>)</span>).</li>
+<li><strong>Meshless solvers:</strong> 3D RBF (Carr et al., 2001) and <strong>Dual Co-Kriging</strong> (Lajaunie et al., 1997; Calcagno et al., 2008; De la Varga et al., 2018) with dense <span class="math">(I+L)<sup>2</sup></span> systems.</li>
+<li><strong>Mesh-based solvers:</strong> 3D tetrahedral meshes minimizing roughness energy + data constraints (Moyen et al., 2004; Caumon et al., 2013a).</li>
+<li><strong>Critical Implicit Modeling Rules:</strong></li>
+<li>Setting <span class="math">s(<b>x</b><sub>i</sub>) = 0</span> alone yields the trivial solution <span class="math">s &equiv; 0</span>; <strong>gradient/orientation data</strong> or off-surface +/- inequality constraints are mandatory.</li>
+<li>Isotropic kernels <span class="math">&chi;(||<b>x</b> - <b>x</b><sub>i</sub>||)</span> produce unrealistic <strong>"blobby" geometries</strong> away from data; <strong>locally variable anisotropy</strong> (Martin & Boisvert, 2017) is needed in folded terranes.</li>
+<li>Unconformities split the domain into separate conformable scalar fields combined by Boolean truncation; faults are handled via conformal meshes or discontinuous drift terms.</li>
+</ul>
+<h3>3.4 Validating & Updating Geomodels (Sec. 3.2.4)</h3>
+<p>Validation checks include: (1) interface point residuals, (2) held-out well <strong>cross-validation</strong> (when data density supports it), (3) layer thickness maps & volumetric checks, (4) geometric restoration / unfoldability, and (5) forward prediction against independent observations (geophysics, hydrogeology).</p>
+<hr/>
+<h2>4. Methods for Uncertainty Analysis (Section 4, pp. 47–67)</h2>
+<p>Writing the full model concisely (Eq. 15):</p>
+<div class="eq-block">&theta; = f(<b>x</b>; &Phi;, m, &alpha;, &kappa;, &beta;, &Omega;)</div>
+<p>Uncertainty analysis replaces a single deterministic model (Fig. 10a) with an ensemble of plausible realizations (Fig. 10b), evaluates them on a discretized grid (Fig. 10c), and filters/reduces uncertainty using geological likelihoods (Fig. 10d) or geophysical data (Fig. 10e).</p>
+<h3>4.1 Five Mechanisms of Uncertainty Propagation (Sec. 4.1, Figs. 11–12)</h3>
+<ol start="1">
+<li><strong>Sampling Input Data <span class="math">&kappa;</span> (Sec. 4.1.1):</strong> Perturb contact depths along wells (wireline/logging ambiguity) and sample orientations via spherical Fisher-Bingham distributions; requires spatial correlation to avoid unrealistic layer-thickness jitter.</li>
+<li><strong>Surface-Based Perturbation (Sec. 4.1.2):</strong> Sequential Gaussian Simulation (SGS) or probability-field (<span class="math">p</span>-field) perturbation along surface normals (Bayesian Kriging — Abrahamsen, 1993).</li>
+<li><strong>Space Warping (Sec. 4.1.3):</strong> Deform all model surfaces simultaneously via divergence-free 3D elastic displacement fields; limited to mild perturbations.</li>
+<li><strong>Implicit Scalar Field Perturbation (Sec. 4.1.4):</strong> Add spatially correlated zero-at-data random noise <span class="math">&epsilon;(<b>x</b>)</span> to <span class="math">s(<b>x</b>)</span> (scaled by <span class="math">1/||&nabla; s(<b>x</b>)||</span>). <em>Warning:</em> Can accidentally create <strong>closed iso-surfaces ("bubbles")</strong> that violate stratigraphic continuity unless constrained!</li>
+<li><strong>Topological & Conceptual Uncertainty (Sec. 4.1.5):</strong> Marked point processes and graph sampling for uncertain fault networks, fault-observation associations, and alternative stratigraphic columns.</li>
+</ol>
+<h3>4.2 Quantifying & Communicating Spatial Uncertainty (Sec. 4.2, Eqs. 16–20, Figs. 13–14)</h3>
+<p>Given an ensemble of <span class="math">n</span> model realizations with indicator <span class="math"><b>1</b><sub>C</sub>(<b>x</b>, i)</span> for unit <span class="math">C</span>:</p>
+<ul>
+<li><strong>Class Probability Field (Eq. 17):</strong> <span class="math">P<sub>C</sub>(<b>x</b>) = 1/<i>n</i> &sum;<sub>i=1</sub><sup>n</sup> <b>1</b><sub>C</sub>(<b>x</b>, i)</span></li>
+<li><strong>Class Variance:</strong> <span class="math">&sigma;<sub>C</sub><sup>2</sup>(<b>x</b>) = P<sub>C</sub>(<b>x</b>)(1 - P<sub>C</sub>(<b>x</b>))</span></li>
+<li><strong>Shannon Cell Entropy (Eq. 18, Wellmann & Regenauer-Lieb, 2012):</strong></li>
+</ul>
+<div class="eq-block">H(<b>x</b>) = -&sum;<sub>C</sub> P<sub>C</sub>(<b>x</b>) log<sub>2</sub> P<sub>C</sub>(<b>x</b>), &nbsp;&nbsp;&nbsp;&nbsp; H<sub>\max</sub> = log<sub>2</sub> k</div>
+<ul>
+<li><strong>Stratigraphic Variability (Eq. 20, Lindsay et al., 2012):</strong> <span class="math">V(<b>x</b>) = 1 - P<sub>C&#770;</sub>(<b>x</b>)</span> where <span class="math">C&#770;</span> is the modal class, paired with stratigraphic possibility <span class="math">L(<b>x</b>)</span>.</li>
+<li><strong>Visualization Best Practices (Sec. 4.2.3):</strong> Combine extrinsic cues (infill targets, contours) with intrinsic cues (transparency, interactive layer peeling, ghost halos) tailored to decision-makers.</li>
+</ul>
+<h3>4.3 Uncertainty Reduction & Joint Geophysical Inversion (Sec. 4.3)</h3>
+<ul>
+<li><strong>Model Comparison & Geological Likelihoods (Sec. 4.3.1):</strong> Compare realizations via topological adjacency graphs (Thiele et al., 2016), geodiversity metrics (curvature, thickness, neighborhood juxtaposition — Lindsay et al., 2013a), Jaccard similarity, normalized city-block distance (Schweizer et al., 2017), and Bayesian geological likelihoods (de la Varga & Wellmann, 2016).</li>
+<li><strong>Joint Inversion (Sec. 4.3.2):</strong> Use probabilistic geomodel outputs <span class="math">P<sub>C</sub>(<b>x</b>)</span> + petrophysical rock-physics models (density, susceptibility, velocity) as priors in gravity, magnetic, and seismic inversions (Giraud et al., 2017; Wellmann et al., 2017).</li>
+</ul>
+<hr/>
+<h2>5. Gap Analysis: <code>3d-modelling.pdf</code> vs. Current System (<code>Geo-ResAttnCapsNet+ v3</code>)</h2>
+<table><thead><tr><th>Concept from Wellmann & Caumon (2018)</th><th>Current Implementation (<code>src/</code>)</th><th>Gap / Opportunity for Improvement</th></tr></thead><tbody><tr><td><strong>Domain Decomposition & Soft Truncation</strong> (Eqs. 3 & 6, Fig. 7)</td><td><strong>Implemented:</strong> Stage 1 Cover/Basement model + Stage 2 hierarchical gate (<code>gating.py</code>)</td><td>Add multi-tier hierarchy (e.g., Cainozoic / Permian / Proterozoic / Rudall basement) & explicit unconformity truncation in implicit space</td></tr><tr><td><strong>Stratigraphic Coordinates <span class="math">t(<b>x</b>)</span></strong> (Eqs. 7–8, Fig. 6d)</td><td><strong>Partial:</strong> <code>Depth_Below_Surf</code> captures shallow cover flattening, not basement dip/folds</td><td>Learn a continuous relative geological time / signed-distance field <span class="math">s(<b>x</b>)</span> + use <code>Dip</code>/<code>Azimuth</code> structural trends</td></tr><tr><td><strong>Anisotropic Spatial Support</strong> (Sec. 3.2.3, Martin & Boisvert 2017)</td><td><strong>Fixed Global Constant:</strong> <code>ANISO_Z_SCALE = 8.0</code> everywhere</td><td>Assumes flat horizontal layers everywhere—distorts steeply dipping or folded Proterozoic basement (<code>Schist</code>, <code>Gneiss</code>, <code>BIF</code>)</td></tr><tr><td><strong>Explicit + Implicit Surface Consistency</strong> (Sec. 3.2.3)</td><td><strong>Voxel Probabilities + Independent Marching Cubes:</strong> <code>marching_cubes</code> per class at <code>level=0.40</code></td><td>Independent iso-surfaces can leave small transition gaps or omit ultra-thin units; better to extract watertight boundaries from a shared scalar/logit partition</td></tr><tr><td><strong>Hard-Data Conditioning</strong> (Sec. 3.2.2 & 3.2.4)</td><td><strong>Post-Upsample Voxel Lock:</strong> <code>condition_boreholes</code> overwrites single voxels after smoothing</td><td>Causes single-voxel "pinholes" in slices and still hits ~95.9%–97.1% honor rate when 2 composites share 1 voxel</td></tr><tr><td><strong>Uncertainty Propagation</strong> (Sec. 4.1 & 4.2, Eq. 15)</td><td><strong>MC-Dropout Only</strong> (<code>dropout=0.15</code>) + Shannon Entropy</td><td>Captures weight uncertainty only—misses input data uncertainty <span class="math">&kappa;</span> (interval contact error) and conceptual/model ensemble spread</td></tr><tr><td><strong>Model Validation & Likelihood Checks</strong> (Sec. 3.2.4 & 4.3.1)</td><td><strong>Strong CV + 7-Rule Audit:</strong> <code>GroupKFold</code> by <code>Hole_ID</code>, <code>exclude_same_hole=True</code></td><td>Missing <strong>stratigraphic-adjacency violation audit</strong>, <strong>layer-thickness plausibility maps</strong>, and <strong>multi-baseline comparison table</strong> (IDW, RF, GBDT, Ungated CapsNet)</td></tr><tr><td><strong>Multi-Source Data Integration</strong> (Sec. 1.3 & 4.3.2)</td><td><strong>Coordinates + Class Labels Only</strong></td><td>Rich columns already in your Excel (<code>LITH_DESC</code>, <code>DH_DESC</code>, <code>ASSOCIATION</code>, <code>WT_DEPTH</code>) and public GSWA gravity/magnetics are unused</td></tr></tbody></table>
+<hr/>
+<h2>6. Roadmap: How to Make the Current System Much Better</h2>
+<p>Here is a prioritized upgrade plan grounded directly in Wellmann & Caumon (2018) and your Paterson dataset for discussion:</p>
+<h3>Priority 1 — Scientific Rigor & Accuracy Upgrades (High Impact, Uses Existing Data)</h3>
+<ol start="1">
+<li><strong>Baseline Benchmark Suite on Identical <code>GroupKFold</code> Splits:</strong></li>
+</ol>
+<ul>
+<li>Currently we report <code>Geo-ResAttnCapsNet+ v3</code> alone (<code>72.60%</code> acc / <code>0.5072</code> Macro-F1 on grouped Mt Sears).</li>
+<li>Add automated benchmarking against <strong>3D IDW</strong>, <strong>Random Forest</strong>, <strong>HistGradientBoosting</strong>, and <strong>Ungated Geo-ResAttnCapsNet+</strong> on the exact same <code>GroupKFold</code> splits so your thesis proves quantitatively <em>how much</em> each component (4D depth, cross-attention, capsule routing, hierarchical gating) contributes.</li>
+</ul>
+<ol start="2">
+<li><strong>Locally Adaptive Structural Anisotropy (Sec. 3.2.3):</strong></li>
+</ol>
+<ul>
+<li>Replace fixed <code>ANISO_Z_SCALE = 8.0</code> with <strong>domain-dependent anisotropy</strong>: strong horizontal layering (<code>aniso_z = 8.0–12.0</code>) in flat Cainozoic/Permian cover, and gentler or strike/dip-aligned anisotropy (<code>aniso_z = 2.0–4.0</code>, or learned local gradient tensor) in deformed Rudall/Throssell basement.</li>
+</ul>
+<ol start="3">
+<li><strong>Exact Residual Conditioning Before Upsampling (Fixes Pinholes):</strong></li>
+</ol>
+<ul>
+<li>Instead of overwriting single voxels in <code>hi_vol</code> at the very end, apply <strong>RBF / Gaussian-kernel residual conditioning on the probability logits</strong> around actual borehole composites (<code>0</code> residual at borehole, decaying smoothly over ~1–2 voxels). This gives near-100% borehole honor with smooth geological halos instead of blocky pinholes.</li>
+</ul>
+<ol start="4">
+<li><strong>Stratigraphic Adjacency & Geological Likelihood Audit (Sec. 4.3.1):</strong></li>
+</ol>
+<ul>
+<li>Compute a 3D <strong>vertical transition matrix</strong> across every <code>(x, y)</code> column to flag impossible inversions (e.g., <code>Quaternary</code> underneath <code>Rudall Complex</code>) and compute <strong>unit thickness maps</strong> and <strong>Stratigraphic Variability <span class="math">V(<b>x</b>)</span></strong> alongside Shannon entropy.</li>
+</ul>
+<h3>Priority 2 — Richer Feature & Uncertainty Upgrades</h3>
+<ol start="5">
+<li><strong>Leverage <code>LITH_DESC</code> / <code>WT_DEPTH</code> & Multi-Seed + Input-Perturbation UQ (Sec. 4.1.1):</strong></li>
+</ol>
+<ul>
+<li>Combine MC-Dropout with <strong>deep ensemble (3–5 seeds)</strong> and <strong>Monte Carlo contact-depth perturbation</strong> (<span class="math">&plusmn; 1–2 m</span> Gaussian noise on <code>From</code>/<code>To</code> boundaries) for calibrated epistemic + Type 1 uncertainty.</li>
+<li>Use <code>WT_DEPTH</code> (water table depth) and <code>LITH_DESC</code> weathering tags (e.g., <code>"saprolite"</code>, <code>"laterite"</code>, <code>"calcrete"</code>) to model weathering/regolith overprinting (epigenic processes in Sec. 3.1.3).</li>
+</ul>
+<ol start="6">
+<li><strong>Watertight Multi-Label Implicit Surface Extraction:</strong></li>
+</ol>
+<ul>
+<li>Extract Marching Cubes meshes from <strong>softmax margin / signed log-odds</strong> (<span class="math">s<sub>c</sub>(<b>x</b>) = p<sub>c</sub>(<b>x</b>) - max<sub>k &ne; c</sub> p<sub>k</sub>(<b>x</b>)</span> at <code>level = 0.0</code>) rather than raw probability <code>0.40</code>, guaranteeing <strong>zero gaps and zero overlaps</strong> between adjacent rock domains.</li>
+</ul>
+<h3>Priority 3 — Phase 2 Multi-Physics & Regional Scaling</h3>
+<ol start="7">
+<li><strong>Regional Prospect-Cluster Modeling + GPU Execution:</strong></li>
+</ol>
+<ul>
+<li>Instead of one coarse grid over <code>211 × 283 km</code>, automatically cluster the <code>4,246</code> holes into high-density prospect blocks (Mt Sears, Rudall, Telfer/Lamil, Throssell, Nifty) or use adaptive multi-resolution grids.</li>
+</ul>
+<ol start="8">
+<li><strong>Joint Geophysical Integration (Sec. 4.3.2):</strong></li>
+</ol>
+<ul>
+<li>Pair voxel probability volumes <code>smooth_prob</code> with density / magnetic susceptibility priors from GSWA regional aeromagnetic & gravity grids to resolve undrilled basement faults and deep intrusive bodies.</li>
+</ul>
+</body>
+</html>

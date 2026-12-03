@@ -1,0 +1,39 @@
+{
+  "study_area": "Mt Sears Prospect (Paterson Province)",
+  "train_holes": 198,
+  "blind_holes": 50,
+  "train_composites": 3130,
+  "blind_composites": 888,
+  "classes": [
+    "Metasediment (Rudall Complex)",
+    "Orthogneiss (Rudall Complex)",
+    "Other",
+    "Permian sediments (Officer Basin)",
+    "Quaternary soil cover (Officer Basin)",
+    "Sandstone (Throssell Range Group)"
+  ],
+  "blind_stage1_strat_acc_pct": 90.99,
+  "blind_3d_summary": {
+    "blind_voxel_n": 754,
+    "blind_voxel_acc": 0.7095490716180372,
+    "blind_voxel_bal_acc": 0.5429754537417442,
+    "blind_voxel_macro_f1": 0.5266914149172214,
+    "blind_voxel_weighted_f1": 0.7166815896376518,
+    "blind_voxel_kappa": 0.5296547166694201,
+    "unconf_holes_n": 46,
+    "unconf_mae_m": 4.838441151403045,
+    "unconf_rmse_m": 7.012655289147777,
+    "unconf_median_err_m": 3.8355319733404656,
+    "unconf_within_15m_pct": 97.82608695652173,
+    "topo_mae_m": 1.8303818918137278
+  },
+  "stratigraphic_column_audit": {
+    "valid_columns": 5790,
+    "strat_inversion_columns": 42,
+    "strat_inversion_pct": 0.73,
+    "cover_thickness_mean_m": 11.1,
+    "cover_thickness_median_m": 6.7,
+    "cover_thickness_p95_m": 30.3
+  },
+  "elapsed_min": 2.89
+}

@@ -1,0 +1,14 @@
+                      precision    recall  f1-score   support
+
+            Calcrete       0.27      0.25      0.26        89
+              Gneiss       0.27      0.28      0.27       122
+             Granite       0.41      0.52      0.46        64
+               Other       0.00      0.00      0.00        24
+Quaternary sediments       0.70      0.76      0.73       582
+           Sandstone       0.55      0.55      0.55       985
+              Schist       0.84      0.81      0.82      2123
+            Silcrete       0.17      0.17      0.17        29
+
+            accuracy                           0.69      4018
+           macro avg       0.40      0.42      0.41      4018
+        weighted avg       0.70      0.69      0.70      4018

@@ -1,0 +1,12 @@
+                                       precision    recall  f1-score   support
+
+        Metasediment (Rudall Complex)       0.80      0.82      0.81      2228
+         Orthogneiss (Rudall Complex)       0.38      0.45      0.41        83
+                                Other       0.00      0.00      0.00        24
+    Permian sediments (Officer Basin)       0.56      0.58      0.57       407
+Quaternary soil cover (Officer Basin)       0.77      0.82      0.79       698
+    Sandstone (Throssell Range Group)       0.50      0.41      0.45       578
+
+                             accuracy                           0.73      4018
+                            macro avg       0.50      0.51      0.51      4018
+                         weighted avg       0.72      0.73      0.72      4018
