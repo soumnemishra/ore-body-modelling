@@ -1,0 +1,4 @@
+Zone_ID,Gold_Zone,Voxel_Count,Volume_m3,Tonnage_Mt,Tonnage_Pct,Mean_Au_Grade_ppm,Contained_Au_kg,Contained_Au_oz,Metal_Pct
+0,Barren,97861,3055558073.9,8869.855,99.55,0.1574,1395945.54,44880691.4,95.74
+1,Potential,321,10022727.6,29.3719,0.33,1.2924,37960.55,1220460.1,2.6
+2,Prospect,114,3559473.3,10.4505,0.12,2.3049,24086.9,774411.9,1.65

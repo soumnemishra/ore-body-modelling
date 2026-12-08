@@ -1,4 +1,14 @@
 """
+
+
+dividing the sheets into the 4 parts
+1. Part A : Set up command line flags and Stage 0 setting up the excel data ( getting the 
+ready for Ai )
+2. Part B : Stage 1 and Stage 2 ( training the model and cross validation )
+
+3. Part C: Stage 3 (Building the 3D voxel block and applying the 7 geology rules).
+
+4. Part D: Stage 4 (Charts, interactive 3D viewers, infill targets, and the compliance audit).
 main.py — Full 3D Geological Modeling Pipeline
 ================================================
 
@@ -123,11 +133,35 @@ def main():
         default_cfg = PROJECT_ROOT / "configs" / "default_config.yaml"
         if default_cfg.exists():
             cfg_path = str(default_cfg)
-
+    # reads the yaml file into the python dictionary called cfg
+    #if we write the terminal flag like --study-mode FULL_PROVINCE then the value of study_mode in the CFG dictionary will be overwritten to FULL_PROVINCE
     cfg = load_config(cfg_path, overrides)
+    #cfg is the dictionary that contains all the configuration parameters for the pipeline, 
+    #including data paths, model hyperparameters, 
+    #training settings, and post-processing options.
+
+    # seed_everything check the config dictionary for a Config key called seed if any 
+    #value is given then its ok and if not then it will set the default value as the 42 
+    # the below part asks the questions that do you have the setting called the seed if yes
+    # does it contains any value if yes then use that value 
+    #if not then set the default value as 42 and then call the 
+    #seed_everything function to set the random seed for reproducibility.
+    # why do we need the seed everything because 
+    '''because the neural network training involves the random intializations 
+    2. it feeds the data in random order 
+    3.it randomly switches some neurons off during the training (dropout)
+    
+    it is very important because if we want to reproduce the
+     same results we need to set the random seed to a fixed value 
+     so that the random number generator produces the same sequence of random numbers
+    each time we run the code.
+    '''
     seed_everything(cfg.get("seed", 42))
 
     # Device
+    #CHECKS that the device has a gpu or not
+    #if not installed then it will use the cpu for training 
+    #and if installed then it will use the gpu for training
     dev_str = cfg.get("device", "auto")
     if dev_str == "auto":
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -137,9 +171,16 @@ def main():
     if device.type == "cuda":
         print(f"GPU: {torch.cuda.get_device_name(0)}")
 
+    '''IN: Your YAML file (configs/default_config.yaml) + terminal flags.
+
+       OUT: A settings dictionary (cfg), a compute device (cpu or cuda), 
+       and ready-to-use data_dir and output_dir folder paths.'''
+
     # Paths
+    #this specify the data directory and out put directory for the pipeline 
     data_dir = Path(args.data_dir) if args.data_dir else PROJECT_ROOT / "data"
     output_dir = Path(args.output_dir) if args.output_dir else PROJECT_ROOT / "outputs"
+    #create the output directory if it doesn't exist
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # ==================================================================
@@ -148,22 +189,71 @@ def main():
     print("\n" + "=" * 70)
     print("STAGE 0: Data Loading, Topography Fitting & Feature Engineering")
     print("=" * 70)
+    # stage 0 is the data loading and feature engineering stage 
+    data_cfg = cfg.get("data", {}) # go to the cofig dictiornary checks the data is there 
+    # or not and if its not there then it will set the default value as the empty dictionary 
+    # data config is the little bag that hold the configs for the data loading and feature engineering stage
 
-    data_cfg = cfg.get("data", {})
+    # df is the whole big table 
+    # but the area label is the study area that we are working on 
     df, area_label = load_and_clean(
         data_dir,
-        filename=data_cfg.get("excel_filename", "Mastersheet_Paterson_geology_azimuth_filled.xlsx"),
-        sheet_name=data_cfg.get("sheet_name", "Common_Only"),
-        study_mode=cfg.get("study_mode", "MT_SEARS"),
+        filename=data_cfg.get("excel_filename", "Mastersheet_Paterson_geology_azimuth_filled.xlsx"),# default file name 
+        sheet_name=data_cfg.get("sheet_name", "Common_Only"),# this is also the deafault sheet name
+        study_mode=cfg.get("study_mode", "MT_SEARS"), # this is the default study mode 
     )
-    print(f"Study Area: {area_label}")
 
+    print(f"Study Area: {area_label}") # this prints the study area that is being used for the pipeline
+    '''
+    IN: Raw Excel spreadsheet (Mastersheet_Paterson_geology_azimuth_filled.xlsx).
+  
+    OUT:
+
+        df = e.g., 4,000+ rows (one row for every rock interval down every hole).
+
+        collars_df = e.g., 248 rows (exactly 1 row per borehole, like 248 map pushpins).
+
+           If someone asks why we need both df and collars_df: 
+           df tells you what rocks are underground, while collars_df tells you where 
+           each hole starts on the ground surface and how far apart the holes are.'''
+
+
+
+# now before that block 3 takes what the block 2 gives and then build the does the three things
+    '''
+    Build a model on the ground surface (so we know how high the ground is 
+    everywhere)
+    2. Slice the drill hole into equal 5m 3d points (so we can feed the model a regular grid of points)
+    3. Add depth features to each point (so the model knows how deep each point
+
+    df = rock intervals, uneven lengths, still in "depth along hole" form.
+
+    collars_df = one pushpin per hole showing where it starts on the ground.
+           '''
     collars_df = build_collar_table(df)
     print(f"Boreholes: {len(collars_df)}")
+    
 
+    # the topo surface that tells u the ground height at every x,y location in the study area
+
+    # now suppose we have 248 boreholes Each boreholes has a start 
+    # at known x,y location and a knowen z location 
+    # But the ground between the boreholes is unknown (mystery)
+    # hills , valleys etc 
+    #  if we later cut a 3d block out of the ground , we dont want rock sticking 
+    # up into the air above the hills and we dont want to cut the rock that sits below a valley
+    # so we need to know the ground height at every X,Y locations or how high is the ground 
     topo_surface = TopographySurface(collars_df)
-    print("Topography surface fitted (Thin-Plate-Spline RBF)")
+    print("Topography surface fitted (Thin-Plate-Spline RBF)") # this is the interpolation method 
+    print(f"Topography surface: {topo_surface}")
 
+    # a Drill hole is not always straight down , it has a direction (Azimuth)
+    # like a compass bearing and A dip (How steep)
+    # the rocks rows in df  says at 120m down the whole hole we found sandstone 
+    # but 120m down a tilted hole is not the straight below the collar it is off to 
+    # the side well 
+    '''Example : A hole tilted 45 degree At 100m the true position is roughly 71m down and 71m sideways from the collar 
+    If we wrote the 100m straight down  then we had put the samplein the wrong plave in the 3d'''
     comp_df = desurvey_and_composite(df, step_m=data_cfg.get("composite_step_m", 5.0))
     comp_df = add_depth_features(comp_df, topo_surface)
     print(f"Composites: {len(comp_df):,}")

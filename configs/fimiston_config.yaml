@@ -1,0 +1,66 @@
+# ==============================================================================
+# Fimiston Gold Deposit 3D Geological & Ore-Grade Modeling Configuration
+# Geo-ResAttnCapsNet+ v3 + GeoGradeResAttnNet (Rule-Guided)
+# ==============================================================================
+
+seed: 42
+study_mode: "FIMISTON"
+device: "cpu"
+
+data:
+  excel_filename: "Fimiston_mastersheet_with_Dip_Azimuth_None_Lat_Long_new data.xlsx"
+  sheet_name: "MasterSheet"
+  group_lithologies: true
+  composite_step_m: 2.0
+  min_holes_per_class: 1
+
+spatial:
+  k_neighbors: 32
+  aniso_z_scale_strat: 6.0      # Flat-lying Regolith vs Basement interface
+  aniso_z_scale: 2.0            # Steeply dipping Archean greenstone & lode geometry
+
+model:
+  rff_dim: 64
+  rff_scale: 2.0
+  d_model: 128
+  n_heads: 4
+  caps_dim: 16
+  routing_iters: 3
+  dropout: 0.15
+
+training:
+  batch_size: 128
+  epochs_strat: 25
+  epochs_geo_model: 35
+  epochs_grade_model: 35
+  epochs_finetune: 8
+  lr: 1.5e-3
+  weight_decay: 1.0e-4
+  grad_clip: 2.0
+  n_folds: 5
+  ore_cutoff_ppm: 0.5
+
+grid:
+  pad_xy_m: 120.0
+  pad_z_bottom_m: 30.0
+  max_support_dist_m: 550.0     # Horizontal corridor around actual 3D borehole traces
+  max_support_z_m: 260.0        # Vertical support corridor around actual 3D borehole traces
+  grid_dims: [80, 64, 72]       # 368,640 core voxels (~34m x 34m x 26m)
+  upsample_factor: 2            # 2x cubic-spline upsampling for smooth 3D visuals
+
+postprocessing:
+  mc_dropout_passes: 10
+  smooth_sigma: [1.0, 1.0, 0.8]
+  grade_smooth_sigma: [0.7, 0.7, 0.5]
+  min_component_voxels: 8
+  slice_borehole_band_m: 250.0
+
+colors:
+  "Regolith":                    "#facc15"
+  "Basalt":                      "#1d4ed8"
+  "Dolerite":                    "#10b981"
+  "Porphyry intrusive":          "#ec4899"
+  "Felsic / Volcano-sedimentary": "#9333ea"
+  "Sediments":                   "#06b6d4"
+  "Shear / Vein Zone":           "#854d0e"
+  "Other":                       "#8c929a"

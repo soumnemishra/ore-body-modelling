@@ -35,6 +35,7 @@ def plot_cross_sections(
     disc_norm: BoundaryNorm,
     output_dir: str | Path,
     band_m: float = 300.0,
+    focus_xy: Optional[tuple] = None,
 ) -> None:
     """
     Generate 4-panel publication figure with validated cross-sections.
@@ -43,8 +44,11 @@ def plot_cross_sections(
     output_dir.mkdir(parents=True, exist_ok=True)
 
     num_classes = len(class_names)
-    med_x = float(collars_df["Easting"].median())
-    med_y = float(collars_df["Northing"].median())
+    if focus_xy is not None:
+        med_x, med_y = float(focus_xy[0]), float(focus_xy[1])
+    else:
+        med_x = float(collars_df["Easting"].median())
+        med_y = float(collars_df["Northing"].median())
     hi_ix = int(np.argmin(np.abs(hi_gx - med_x)))
     hi_iy = int(np.argmin(np.abs(hi_gy - med_y)))
     hi_iz = int(len(hi_gz) * 0.65)

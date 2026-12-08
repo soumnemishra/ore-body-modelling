@@ -191,6 +191,7 @@ def build_interactive_3d_fence(
     class_colors: List[str],
     area_label: str,
     output_dir: str | Path,
+    focus_xy: tuple | None = None,
 ) -> None:
     """
     Build interactive HTML 3D intersecting fence diagram + Cover–Basement
@@ -203,8 +204,11 @@ def build_interactive_3d_fence(
     output_dir.mkdir(parents=True, exist_ok=True)
     num_classes = len(class_names)
 
-    med_x = float(collars_df["Easting"].median())
-    med_y = float(collars_df["Northing"].median())
+    if focus_xy is not None:
+        med_x, med_y = float(focus_xy[0]), float(focus_xy[1])
+    else:
+        med_x = float(collars_df["Easting"].median())
+        med_y = float(collars_df["Northing"].median())
     hi_ix = int(np.argmin(np.abs(hi_gx - med_x)))
     hi_iy = int(np.argmin(np.abs(hi_gy - med_y)))
     hi_iz = int(len(hi_gz) * 0.65)
