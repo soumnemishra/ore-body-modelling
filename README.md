@@ -1,8 +1,12 @@
-# Paterson Province 3D Geological Modeling
+# Paterson Province & Fimiston 3D Geological and Orebody Modeling
 
-## Geo-ResAttnCapsNet+ v3 — Rule-Guided Hierarchical 3D Model
+## Geo-ResAttnCapsNet+ v3 & GeoGradeResAttnNet — Rule-Guided Hierarchical 3D Modeling
 
-A modular Python framework for high-resolution **3D lithological and stratigraphic modeling** of the Paterson Province (Western Australia), implementing 7 core geological modeling rules inspired by Wellmann & Caumon (2018) (*3-D Structural Geological Models: Concepts, Methods, and Uncertainties*).
+A modular Python framework for **3D lithological, stratigraphic, alteration, and gold-grade orebody modeling** across:
+1. **Paterson Province (Western Australia)** — 3D lithology & Cover/Basement stratigraphy (`main.py`)
+2. **Fimiston Gold Deposit (Kalgoorlie)** — 3D lithology, continuous gold grade (`Au_mean_ppm`), horizontal/vertical sections, grade–tonnage curves, alteration zoning, and CAD-ready 3D orebody meshes (`scripts/run_fimiston_pipeline.py`)
+
+Both workflows enforce 7 geological modeling rules inspired by Wellmann & Caumon (2018) (*3-D Structural Geological Models: Concepts, Methods, and Uncertainties*).
 
 ---
 
@@ -14,6 +18,15 @@ The pipeline uses a **two-stage hierarchical deep learning + geostatistical post
 2. **Stage 2 — Multi-Class Lithology with Hierarchical Domain Gating:** A multi-class lithology `GeoResAttnCapsNetPlus` trained with `FocalMarginHybridLoss` whose predicted probabilities are gated by Stage 1 (`apply_hierarchical_gate`) to enforce stratigraphic superposition.
 3. **Stage 3 — 3D Volume Reconstruction & Post-Processing:** Anisotropic 3D `cKDTree` k-NN context (`aniso_z_scale = 8.0`), MC-Dropout epistemic uncertainty (normalized Shannon entropy), 3D Gaussian smoothing, 26-connected component outlier cleanup, Thin-Plate Spline RBF topography clipping, lateral data-support masking, $2\times$ cubic-spline upsampling, and exact hard-data borehole voxel locking.
 4. **Stage 4 — Visualization, Infill Targeting & Auditing:** Generates 2D validated cross-sections, 3D fence diagrams, interactive Plotly Marching-Cubes HTML viewers, top-10 entropy-based infill drill targets, and a quantitative 7-rule compliance report.
+
+### Model Inputs & Outputs at a Glance
+
+- **Inputs (`GeoResAttnCapsNetPlus` & `GeoGradeResAttnNet`):**
+  - `coords` `(B, 4)`: Normalized 4D query coordinates `[x_norm, y_norm, z_norm, depth_below_surf_norm]` (`CoordinateEncoder` in `src/data/features.py`).
+  - `tokens` `(B, k, token_dim)`: Anisotropic 3D $k$-NN borehole context (`k = 32` neighbors) containing relative vectors `(dx, dy, dz)`, horizontal distance `d_xy`, anisotropic distance `d_aniso`, normalized IDW weight `w_idw_norm`, and neighbor one-hot stratigraphy/lithology (`token_dim = 8` for Stage 1 Cover/Basement; `6 + C` for Stage 2A Lithology; `6 + C + 2` including neighbor `log10(Au + 0.005)` and ore indicator `Au >= 0.5 g/t` plus scalar `idw_log` for Stage 2B Gold Grade).
+- **Outputs:**
+  - `Stratigraphy & Lithology`: Capsule vectors `(B, C, 16)` $\rightarrow$ calibrated probabilities `(B, C)`, hierarchical gating across the unconformity, normalized Shannon entropy, and conditioned 3D voxel blocks (`voxel_model_3d_v3.npz`).
+  - `Gold Grade (Fimiston)`: Continuous `au_grade_vol` (`Au_mean_ppm` g/t), MC-Dropout `au_std_vol`, `ore_prob_vol` $P(\text{Au} \ge 0.5\text{ g/t})$, horizontal & vertical grade–tonnage section tables, and closed 3D `.obj` / `.stl` / `.ply` orebody wireframes (`marching_cubes` on the 2× upsampled volume).
 
 ### 7 Geological Rules Enforced
 
@@ -39,10 +52,12 @@ ore-body-mdoelling/
 ├── configs/
 │   ├── default_config.yaml                  # Canonical MT_SEARS config (grid [64,64,40], 24-class palette)
 │   ├── fast_cpu_config.yaml                 # Fast CPU MT_SEARS profile (grid [48,48,32])
+│   ├── fimiston_config.yaml                 # Fimiston 3D lithology + Au grade profile (grid [80,64,72])
 │   ├── full_province_cpu_config.yaml        # CPU-scaled FULL_PROVINCE profile (3 folds, 6000m support)
 │   ├── grouped_mt_sears_config.yaml         # MT_SEARS using aligned 20-class grouped ROCK_TYPE
 │   └── grouped_full_province_config.yaml    # FULL_PROVINCE using aligned 20-class grouped ROCK_TYPE
 ├── data/
+│   ├── Fimiston_mastersheet_with_Dip_Azimuth_None_Lat_Long_new data.xlsx
 │   ├── Mastersheet_Paterson_geology_azimuth_filled.xlsx
 │   ├── Mastersheet_Paterson_geology_azimuth_filled_2.xlsx
 │   ├── Mastersheet_Paterson_geology_grouped_aligned.xlsx
@@ -51,11 +66,13 @@ ore-body-mdoelling/
 │   ├── config.py                            # YAML config loader with deep-merged defaults
 │   ├── data/
 │   │   ├── loader.py                        # Cleaning, strat-alignment check, TPS-RBF topo, 5m desurveying
+│   │   ├── fimiston_loader.py               # Fimiston MasterSheet loader, 7-class grouping & cumulative 3D desurveying
 │   │   ├── labels.py                        # Rare-class collapsing ("Other"), domain masks, colormaps
 │   │   └── features.py                      # 4D CoordinateEncoder, anisotropic cKDTree k-NN, GroupKFold
 │   ├── models/
 │   │   ├── capsnet.py                       # GeoResAttnCapsNetPlus, DigitCapsLayer, FocalMarginHybridLoss
-│   │   └── gating.py                        # Hierarchical Cover/Basement probability gating
+│   │   ├── gating.py                        # Hierarchical Cover/Basement probability gating
+│   │   └── grade_net.py                     # GeoGradeResAttnNet for 3D Au grade (log10 ppm) & ore probability
 │   ├── training/
 │   │   ├── trainer.py                       # GeoDataset, class weights, AdamW training & fine-tuning
 │   │   ├── cross_validation.py              # Hole-grouped hierarchical cross-validation
@@ -67,15 +84,21 @@ ore-body-mdoelling/
 │       ├── interactive_3d.py                # Plotly 3D Marching-Cubes & fence HTML + Matplotlib 3D fence
 │       └── compliance.py                    # 7-rule compliance CSV & infill drill target ranking
 ├── scripts/
+│   ├── run_fimiston_pipeline.py             # Fresh 3D Fimiston training (Strat + Lithology + Au Grade) -> outputs_fimiston/
+│   ├── generate_fimiston_sections_tonnage.py# Horizontal/vertical sections, grade–tonnage curves & 3D HTML explorer
+│   ├── export_3d_orebody_geometry.py        # 3D Marching-Cubes .obj/.stl/.ply orebody meshes, Shear & Alteration views
+│   ├── generate_sections_and_tonnage.py     # Horizontal/vertical lithology sections & tonnage for Paterson NPZ models
 │   ├── build_aligned_grouped_dataset.py     # Generates Mastersheet_Paterson_geology_grouped_aligned.xlsx
 │   ├── run_validation_crosscheck.py         # Runs strict 20% blind-hole cross-check & baseline benchmarks
 │   ├── export_study_notes_pdf.py            # Exports study notes Markdown -> HTML -> PDF
 │   └── export_validation_report_pdf.py      # Exports validation report Markdown -> HTML -> PDF
 ├── tests/
-│   └── test_pipeline.py                     # Pytest unit tests on synthetic 12-hole borehole data
+│   ├── test_pipeline.py                     # Pytest unit tests on synthetic 12-hole borehole data
+│   └── test_fimiston.py                     # Pytest unit tests for Fimiston desurveying, daughter hole & grade net
 ├── docs/                                    # Study notes & blind-hole validation reports (MD/HTML/PDF)
 ├── ipynb/                                   # Reference & exploratory Jupyter notebooks
-└── outputs*/                                # Generated models, figures, HTML viewers & CSV audits
+├── outputs/                                 # Paterson Province default outputs & sections_tonnage/
+└── outputs_fimiston/                        # Fimiston 3D models, sections_tonnage/ & orebody_geometry/
 ```
 
 ---
@@ -114,7 +137,32 @@ python main.py --skip-cv
 python main.py --skip-cv --from-checkpoints
 ```
 
-### 3. Run Blind-Hole Validation & Baselines
+### 3. Run the Fimiston 3D Gold Orebody & Grade–Tonnage Pipeline
+
+Trains fresh Cover/Basement, 7-class Lithology, and 3D Gold Grade (`Au_mean_ppm`) models on the Fimiston dataset (`42` holes, `3,852` 2.0 m composites including cumulative desurveying of downhole surveys and wedge hole `GGGD053B`), then generates horizontal/vertical sections, grade–tonnage curves, 3D `.obj`/`.stl`/`.ply` orebody solids, and interactive 3D HTML viewers into `outputs_fimiston/`:
+
+```bash
+# 1. Train fresh 3D Lithology + Gold Grade models & save 3D voxel block (outputs_fimiston/)
+python scripts/run_fimiston_pipeline.py
+
+# Or regenerate 3D volumes/visuals from saved checkpoints:
+python scripts/run_fimiston_pipeline.py --from-checkpoints
+
+# 2. Generate Horizontal (Z-bench) & Vertical (E-W, N-S) sections + Grade-Tonnage tables & 3D explorer
+python scripts/generate_fimiston_sections_tonnage.py
+
+# 3. Extract 3D CAD meshes (.obj/.stl/.ply), Shear/Vein & Alteration Zone associations + 3D Geometry viewer
+python scripts/export_3d_orebody_geometry.py
+```
+
+**Fimiston 3D Model Summary (`outputs_fimiston/`):**
+- **7-Rule Compliance:** `96.89%` Cover/Basement CV Acc (`0.09%` cover-in-basement leakage), `96.1%` borehole honor rate across `3,852` composites, `98,296` data-supported subsurface voxels.
+- **Grade–Tonnage (`outputs_fimiston/sections_tonnage/grade_tonnage_curve.csv`):** `8,909.68 Mt @ 0.1636 g/t Au` total modeled (`>= 0.0 g/t`), `473.06 Mt @ 0.7313 g/t Au` (`11,122.6 koz`) at `>= 0.5 g/t`, `39.82 Mt @ 1.5581 g/t Au` (`1,994.9 koz`) at `>= 1.0 g/t`, and `10.45 Mt @ 2.3049 g/t Au` (`774.4 koz`) at `>= 2.0 g/t`.
+- **Interactive 3D Viewers:**
+  - `outputs_fimiston/sections_tonnage/interactive_3d_ore_grade_tonnage.html` (cut-off shells, host rocks, interactive H/E–W/N–S grade slices)
+  - `outputs_fimiston/orebody_geometry/interactive_3d_orebody_geometry.html` (7 interactive views: `Au_mean_ppm` orebody shells, high-contrast host lithologies, `Shear / Vein Zone` + Au assays, 5 `Alteration` zones + Au assays, and all `42` drillholes)
+
+### 4. Run Blind-Hole Validation & Baselines (Paterson)
 
 Evaluates an **unconditioned** 3D model trained on 80% of boreholes against a strictly hidden 20% blind-hole holdout set, benchmarking against 3D Anisotropic IDW, Random Forest, and HistGradientBoosting:
 
@@ -129,11 +177,13 @@ python scripts/run_validation_crosscheck.py --config configs/grouped_mt_sears_co
 - **Unconformity Elevation Residual (46 contact wells):** `MAE = 4.84 m`, `RMSE = 7.01 m`, `97.83%` within `±15 m`
 - **Stratigraphic Inversion Audit:** `0.73%` of valid columns (`42 / 5,790`)
 
-### 4. Run Unit Tests
+### 5. Run Unit Tests
 
 ```bash
-pytest tests/test_pipeline.py -v
+pytest tests/ -v
 ```
+
+*(Runs all 10 unit tests across `tests/test_pipeline.py` and `tests/test_fimiston.py`.)*
 
 ---
 
@@ -141,9 +191,9 @@ pytest tests/test_pipeline.py -v
 
 | File | Description |
 |---|---|
-| `voxel_model_3d_v3.npz` | Compressed 3D voxel model, smoothed probabilities, entropy, topography & unconformity surface |
-| `strat_model_v3.pt`, `lith_model_v3.pt` | Trained Stage 1 & Stage 2 PyTorch model checkpoints |
-| `v3_hierarchical_cv_results.csv` | Per-fold hole-grouped cross-validation metrics |
+| `voxel_model_3d_v3.npz` | Compressed 3D voxel model, smoothed probabilities, entropy, topography & unconformity surface (plus `au_grade_vol` & 2× `hi_*` grids in Fimiston) |
+| `strat_model_v3.pt`, `lith_model_v3.pt`, `au_grade_model_v3.pt` | Trained Stage 1 Cover/Basement, Stage 2A Lithology & Stage 2B Gold Grade PyTorch checkpoints |
+| `v3_hierarchical_cv_results.csv`, `au_grade_cv_metrics.csv` | Per-fold hole-grouped cross-validation metrics |
 | `classification_report_v3.txt` | Per-class CV precision, recall, and F1 report |
 | `v3_7rule_compliance_report.csv` | Quantitative 7-rule geological compliance audit |
 | `infill_drill_targets_v3.csv` | Top-10 recommended infill drilling coordinates ranked by Shannon entropy |
@@ -151,6 +201,8 @@ pytest tests/test_pipeline.py -v
 | `02_v3_unconformity_and_solid_fence.png` | 3D unconformity surface & solid fence diagram |
 | `interactive_3d_smooth_layers_v3.html` | Interactive Plotly 3D Marching-Cubes stratigraphic layer viewer |
 | `interactive_3d_fence_and_unconformity_v3.html` | Interactive Plotly 3D fence diagram, unconformity & borehole viewer |
+| `sections_tonnage/` | Horizontal (`Z`) & vertical (`E–W`, `N–S`) section CSVs/PNGs, `grade_tonnage_curve.csv`, and `interactive_3d_ore_grade_tonnage.html` |
+| `orebody_geometry/` | Exported `.obj` / `.stl` / `.ply` 3D orebody meshes (`0.3/0.5/1.0/2.0 g/t` & per host rock), lithology/alteration Au association CSVs, 42-hole collar map & `interactive_3d_orebody_geometry.html` |
 
 ---
 
