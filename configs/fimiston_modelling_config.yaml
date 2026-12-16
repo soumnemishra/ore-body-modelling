@@ -1,0 +1,78 @@
+# ==============================================================================
+# Fimiston Modelling Dataset (Fimiston_mastersheet_for_modelling.xlsx)
+# Dedicated config for working folder: work_fimiston_modelling/
+#   - 2.0 ppm high-grade prospect threshold (Potential 1.0-2.0, Prospect >= 2.0)
+#   - Removes structural/vein units from lithology (veins modeled separately)
+#   - Separates Felsic volcanic rock, Volcano-sedimentary rock, and Andesite
+#   - Balanced sampling + gentler 3D smoothing so all 8 lithologies are preserved
+# ==============================================================================
+
+seed: 42
+study_mode: "FIMISTON"
+device: "cpu"
+
+data:
+  excel_filename: "Fimiston_mastersheet_for_modelling.xlsx"
+  sheet_name: "MasterSheet"
+  group_lithologies: true
+  remove_shear_from_lithology: true
+  separate_felsic_volcano_sed: true
+  composite_step_m: 2.0
+  min_holes_per_class: 1
+
+spatial:
+  k_neighbors: 32
+  aniso_z_scale_strat: 6.0      # Flat-lying Regolith vs Basement interface
+  aniso_z_scale: 2.5            # Steeply dipping Archean greenstone & lode geometry
+
+model:
+  rff_dim: 48
+  rff_scale: 0.60               # Smooth spatial prior; avoids memorizing 5 deep hole coords
+  d_model: 128
+  n_heads: 4
+  caps_dim: 16
+  routing_iters: 3
+  dropout: 0.15
+
+training:
+  batch_size: 128
+  epochs_strat: 25
+  epochs_geo_model: 35
+  epochs_grade_model: 35
+  epochs_finetune: 8
+  lr: 1.5e-3
+  weight_decay: 1.0e-4
+  grad_clip: 2.0
+  n_folds: 5
+  balanced_sampler: true
+  sampler_power: 0.60
+  class_weight_power: 0.25
+  macro_f1_weight: 0.60
+  ore_cutoff_ppm: 2.0
+  potential_cutoff_ppm: 1.0
+
+grid:
+  pad_xy_m: 120.0
+  pad_z_bottom_m: 30.0
+  max_support_dist_m: 550.0     # Horizontal corridor around actual 3D borehole traces
+  max_support_z_m: 260.0        # Vertical support corridor around actual 3D borehole traces
+  grid_dims: [80, 64, 72]       # 368,640 core voxels (~34m x 34m x 26m)
+  upsample_factor: 2            # 2x cubic-spline upsampling for smooth 3D visuals
+
+postprocessing:
+  mc_dropout_passes: 10
+  smooth_sigma: [0.60, 0.60, 0.45]
+  grade_smooth_sigma: [0.65, 0.65, 0.45]
+  min_component_voxels: 3
+  slice_borehole_band_m: 250.0
+
+colors:
+  "Regolith":                    "#facc15"
+  "Basalt":                      "#1d4ed8"
+  "Dolerite":                    "#10b981"
+  "Porphyry intrusive":          "#ec4899"
+  "Felsic volcanic rock":        "#a855f7"
+  "Volcano-sedimentary rock":    "#f97316"
+  "Andesite":                    "#6366f1"
+  "Sediments":                   "#06b6d4"
+  "Other":                       "#8c929a"

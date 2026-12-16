@@ -1,0 +1,24 @@
+flowchart TD
+    C["4D Query Coords (B, 4)"] --> RFF["RandomFourierEncoding (4 + 2*rff_dim)"]
+    RFF --> QP["Query Projection -> (B, 1, 128)"]
+    T["Anisotropic k-NN Tokens (B, 32, D)"] --> TP["Token Projection MLP -> kv (B, 32, 128)"]
+
+    QP --> CA1["Cross-Attention Layer 1 (4 Heads) + LN + PreNormResMLP"]
+    TP --> CA1
+    CA1 --> CA2["Cross-Attention Layer 2 (4 Heads) + LN + PreNormResMLP"]
+    TP --> CA2
+
+    TP --> POOL["IDW-Weighted Context Pooling: sum(kv * w_idw_norm)"]
+    T --> POOL
+
+    CA2 --> FUSE["Concat + Fusion MLP + PreNormResMLP -> (B, 128)"]
+    POOL --> FUSE
+    IDW["Optional Scalar IDW Prior (B, 1)"] -.-> FUSE
+
+    FUSE --> H1["GeoResAttnCapsNetPlus: 16x8 Primary -> DigitCaps (3 Iters) -> (B, C, 16)"]
+    H1 --> P1["Softmax(6.0 * ||v_j||) + Hierarchical Gate"]
+
+    FUSE --> H2["GeoGradeResAttnNet: Residual log10(Au) + Ore Logit"]
+    IDW -.-> H2
+
+    FUSE --> H3["GeoHighGradeNet: Binary 2.0 ppm Logit (Focal BCE)"]

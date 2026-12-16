@@ -1,0 +1,24 @@
+flowchart LR
+    GEO(("Exploration Geologist"))
+    RES(("Resource / Mining Engineer"))
+    ML(("Geoscience ML Researcher"))
+    AUD(("Technical Reviewer / QA Auditor"))
+
+    subgraph SYS["3D Geological & Orebody Modeling Platform"]
+        UC1["Configure Study Area & Hyperparameters (YAML/CLI)"]
+        UC2["Run Paterson 3D Stratigraphic & Lithology Modeling"]
+        UC3["Run Fimiston 3D Lithology, Au Grade & Vein Modeling"]
+        UC4["Delineate >=2.0 ppm High-Grade Orebody Domain"]
+        UC5["Inspect 2D Sections & Interactive 3D WebGL Viewers"]
+        UC6["Compute Horizontal/Vertical Grade-Tonnage Curves"]
+        UC7["Export CAD-Ready 3D Orebody Wireframes (.obj/.stl/.ply)"]
+        UC8["Rank Entropy-Driven Infill Drilling Targets"]
+        UC9["Execute Blind-Hole Holdout & Classical Baselines"]
+        UC10["Audit 7-Rule Geological Compliance & SHAP Drivers"]
+        UC11["Verify Pipeline Integrity via Pytest Suite"]
+    end
+
+    GEO --> UC1 & UC2 & UC3 & UC5 & UC8
+    RES --> UC3 & UC4 & UC5 & UC6 & UC7
+    ML --> UC1 & UC2 & UC3 & UC4 & UC9 & UC10 & UC11
+    AUD --> UC9 & UC10 & UC11

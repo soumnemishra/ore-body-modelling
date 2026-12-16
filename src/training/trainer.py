@@ -12,7 +12,7 @@ from typing import Dict, Optional, Tuple
 import numpy as np
 import torch
 import torch.nn as nn
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import Dataset, DataLoader, WeightedRandomSampler
 from sklearn.metrics import (
     accuracy_score,
     balanced_accuracy_score,
@@ -52,12 +52,34 @@ def compute_class_weights(
     y_train: np.ndarray,
     num_classes: int,
     device: torch.device,
+    power: float = 0.5,
 ) -> torch.Tensor:
-    """Inverse-sqrt class weighting for imbalanced geological data."""
+    """Inverse-power class weighting for imbalanced geological data."""
     counts = np.bincount(y_train, minlength=num_classes).astype(np.float64)
-    w = np.where(counts > 0, 1.0 / np.sqrt(np.maximum(counts, 1.0)), 0.0)
+    w = np.where(counts > 0, 1.0 / np.power(np.maximum(counts, 1.0), power), 0.0)
     w = w / np.maximum(w.mean(), 1e-8)
     return torch.tensor(w, dtype=torch.float32, device=device)
+
+
+def _make_train_loader(
+    coords: np.ndarray,
+    tokens: np.ndarray,
+    labels: np.ndarray,
+    num_classes: int,
+    batch_size: int,
+    balanced_sampler: bool = False,
+    sampler_power: float = 0.6,
+) -> DataLoader:
+    ds = GeoDataset(coords, tokens, labels)
+    if not balanced_sampler:
+        return DataLoader(ds, batch_size=batch_size, shuffle=True)
+    counts = np.bincount(labels, minlength=num_classes).astype(np.float64)
+    inv = np.where(counts > 0, 1.0 / np.power(np.maximum(counts, 1.0), sampler_power), 0.0)
+    samp_w = inv[labels]
+    sampler = WeightedRandomSampler(
+        torch.DoubleTensor(samp_w), num_samples=len(labels), replacement=True
+    )
+    return DataLoader(ds, batch_size=batch_size, sampler=sampler)
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -100,10 +122,14 @@ def train_model(
     model : trained GeoResAttnCapsNetPlus.
     """
     batch_size = cfg.get("batch_size", 128)
-    dl_tr = DataLoader(
-        GeoDataset(tr_coords, tr_tokens, tr_y),
-        batch_size=batch_size,
-        shuffle=True,
+    balanced_sampler = bool(cfg.get("balanced_sampler", False))
+    sampler_power = float(cfg.get("sampler_power", 0.6))
+    cw_power = float(cfg.get("class_weight_power", 0.25 if balanced_sampler else 0.5))
+    f1_w = float(cfg.get("macro_f1_weight", 0.5))
+
+    dl_tr = _make_train_loader(
+        tr_coords, tr_tokens, tr_y, num_classes, batch_size,
+        balanced_sampler=balanced_sampler, sampler_power=sampler_power,
     )
     dl_va = DataLoader(
         GeoDataset(va_coords, va_tokens, va_y),
@@ -124,11 +150,11 @@ def train_model(
         dropout=cfg.get("dropout", 0.15),
     ).to(device)
 
-    cw = compute_class_weights(tr_y, num_classes, device)
+    cw = compute_class_weights(tr_y, num_classes, device, power=cw_power)
     criterion = FocalMarginHybridLoss(class_weights=cw).to(device)
-    lr = cfg.get("lr", 1.5e-3)
-    wd = cfg.get("weight_decay", 1e-4)
-    grad_clip = cfg.get("grad_clip", 2.0)
+    lr = float(cfg.get("lr", 1.5e-3))
+    wd = float(cfg.get("weight_decay", 1e-4))
+    grad_clip = float(cfg.get("grad_clip", 2.0))
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
 
@@ -154,7 +180,7 @@ def train_model(
                 )
         va_p = np.vstack(va_probs)
         preds = va_p.argmax(axis=1)
-        score = 0.5 * accuracy_score(va_y, preds) + 0.5 * f1_score(
+        score = (1.0 - f1_w) * accuracy_score(va_y, preds) + f1_w * f1_score(
             va_y, preds, average="macro", zero_division=0
         )
         if score > best_score:
@@ -192,17 +218,19 @@ def finetune_on_all(
 ) -> GeoResAttnCapsNetPlus:
     """Brief low-LR fine-tuning on 100% of borehole data."""
     batch_size = cfg.get("batch_size", 128)
-    lr = cfg.get("lr", 1.5e-3) * 0.2
-    wd = cfg.get("weight_decay", 1e-4)
-    grad_clip = cfg.get("grad_clip", 2.0)
+    lr = float(cfg.get("lr", 1.5e-3)) * 0.2
+    wd = float(cfg.get("weight_decay", 1e-4))
+    grad_clip = float(cfg.get("grad_clip", 2.0))
+    balanced_sampler = bool(cfg.get("balanced_sampler", False))
+    sampler_power = float(cfg.get("sampler_power", 0.6))
+    cw_power = float(cfg.get("class_weight_power", 0.25 if balanced_sampler else 0.5))
 
-    dl = DataLoader(
-        GeoDataset(coords_4d, tokens, y),
-        batch_size=batch_size,
-        shuffle=True,
+    dl = _make_train_loader(
+        coords_4d, tokens, y, num_classes, batch_size,
+        balanced_sampler=balanced_sampler, sampler_power=sampler_power,
     )
     crit = FocalMarginHybridLoss(
-        class_weights=compute_class_weights(y, num_classes, device)
+        class_weights=compute_class_weights(y, num_classes, device, power=cw_power)
     ).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)
 

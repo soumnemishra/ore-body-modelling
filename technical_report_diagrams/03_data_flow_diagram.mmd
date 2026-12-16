@@ -1,0 +1,27 @@
+flowchart LR
+    RAW[("Raw Borehole Excel Workbooks")] --> CLN["Clean & Validate Alignment"]
+    CLN --> COL["Collar Aggregation (1 row/hole)"]
+    COL --> TOPO["TPS-RBF TopographySurface"]
+    CLN --> DES["3D Desurveying & Compositing (5m / 2m)"]
+    TOPO --> DEP["Add Depth_Below_Surf"]
+    DES --> DEP
+    DEP --> ENC["Label Encoding & Cover/Base Masks"]
+    ENC --> FEAT["4D CoordinateEncoder + Aniso cKDTree k-NN"]
+
+    FEAT --> CV["Hole-Grouped / Segment-Block CV"]
+    FEAT --> TRN["Train & Fine-Tune PyTorch Models"]
+    TRN --> CKPT[("Saved .pt Checkpoints")]
+
+    COL --> GRID["3D Voxel Grid + Topo & Support Masks"]
+    TOPO --> GRID
+    GRID --> INF["MC-Dropout Inference (Strat, Lith, Grade)"]
+    CKPT --> INF
+    INF --> GATE["Hierarchical Domain Gating (Rule 1)"]
+    GATE --> SMOOTH["3D Gaussian Smooth + 6-Conn CC Filter + IDW Grade Blend"]
+    SMOOTH --> UP["2x Cubic-Spline Upsampling + Borehole Conditioning"]
+    UP --> NPZ[("voxel_model_3d_v3.npz")]
+
+    NPZ --> SEC["2D Cross-Sections & Grade-Tonnage CSVs"]
+    NPZ --> WEB["Interactive 3D Plotly WebGL HTMLs"]
+    NPZ --> CAD["Marching-Cubes .obj / .stl / .ply Meshes"]
+    NPZ --> AUD["7-Rule Compliance CSV & Top-10 Infill CSV"]

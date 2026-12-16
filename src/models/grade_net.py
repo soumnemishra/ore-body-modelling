@@ -48,11 +48,15 @@ def build_grade_knn_context(
     ref_holes: Optional[np.ndarray] = None,
     exclude_same_hole: bool = False,
     ore_cutoff_ppm: float = 0.5,
+    ref_alt: Optional[np.ndarray] = None,
+    ref_vein_type: Optional[np.ndarray] = None,
+    ref_shear: Optional[np.ndarray] = None,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Build k-NN spatial + lithological + assay-grade context tokens for grade estimation.
+    Build k-NN spatial + lithological + assay-grade (and optional alteration,
+    vein-type, and shear-intensity) context tokens for grade estimation.
 
-    Token columns:
+    Base token columns (``ref_alt=None``):
       0..2 : rel_x, rel_y, rel_z
       3    : d_xy
       4    : d_aniso
@@ -61,9 +65,14 @@ def build_grade_knn_context(
       6+C      : neighbor log10(Au + eps)
       6+C+1    : neighbor indicator (Au >= ore_cutoff_ppm)
 
+    Optional extra geological columns (when ``ref_alt`` / ``ref_vein_type`` / ``ref_shear`` given):
+      + 5 : neighbor Alteration one-hot
+      + 4 : neighbor Vein_type one-hot (0=No Vein, 1=Quartz, 2=Carbonate, 3=Q-Carb)
+      + 1 : neighbor Shear_intensity / 3.0
+
     Returns
     -------
-    tokens : (N, k, 6 + C + 2)
+    tokens : (N, k, D)
     idw_log_au : (N,)  IDW baseline estimate in log10(Au + eps) space
     """
     scale = np.array([1.0, 1.0, aniso_z], dtype=np.float64)
@@ -106,18 +115,23 @@ def build_grade_knn_context(
     nbr_log = ref_log[sel_idxs][..., None]
     nbr_ore = (ref_au_ppm[sel_idxs] >= ore_cutoff_ppm).astype(np.float32)[..., None]
 
-    tokens = np.concatenate(
-        [
-            rel_xyz.astype(np.float32),
-            d_xy.astype(np.float32),
-            d_aniso.astype(np.float32),
-            w_idw_norm.astype(np.float32),
-            nbr_lith,
-            nbr_log,
-            nbr_ore,
-        ],
-        axis=-1,
-    )
+    parts = [
+        rel_xyz.astype(np.float32),
+        d_xy.astype(np.float32),
+        d_aniso.astype(np.float32),
+        w_idw_norm.astype(np.float32),
+        nbr_lith,
+        nbr_log,
+        nbr_ore,
+    ]
+    if ref_alt is not None:
+        parts.append(np.eye(5, dtype=np.float32)[np.clip(ref_alt[sel_idxs], 0, 4)])
+    if ref_vein_type is not None:
+        parts.append(np.eye(4, dtype=np.float32)[np.clip(ref_vein_type[sel_idxs], 0, 3)])
+    if ref_shear is not None:
+        parts.append((ref_shear[sel_idxs].astype(np.float32) / 3.0)[..., None])
+
+    tokens = np.concatenate(parts, axis=-1)
     idw_log_au = (w_idw_norm[..., 0] * nbr_log[..., 0]).sum(axis=1).astype(np.float32)
     return tokens, idw_log_au
 
@@ -276,22 +290,24 @@ def train_grade_model(
     pos_rate = max(float(tr_ore.mean()), 0.02)
     pos_weight = torch.tensor([(1.0 - pos_rate) / pos_rate], dtype=torch.float32, device=device)
     bce_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
-    lr = cfg.get("lr", 1.5e-3)
-    wd = cfg.get("weight_decay", 1e-4)
-    grad_clip = cfg.get("grad_clip", 2.0)
+    lr = float(cfg.get("lr", 1.5e-3))
+    wd = float(cfg.get("weight_decay", 1e-4))
+    grad_clip = float(cfg.get("grad_clip", 2.0))
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(epochs, 1))
 
-    best_loss, best_state = float("inf"), None
+    best_score, best_state = float("inf"), None
+    pot_thresh = float(np.log10(1.0 + AU_LOG_EPS))
     for ep in range(epochs):
         model.train()
         for bc, bt, bidw, blog, bore in dl_tr:
             bc, bt, bidw = bc.to(device), bt.to(device), bidw.to(device)
             blog, bore = blog.to(device), bore.to(device)
             p_log, p_ore = model(bc, bt, bidw)
-            sample_w = 1.0 + 1.5 * bore
+            is_pot = (blog >= pot_thresh).float()
+            sample_w = 1.0 + 3.5 * bore + 1.5 * is_pot
             huber = F.smooth_l1_loss(p_log, blog, beta=0.35, reduction="none")
-            loss = (huber * sample_w).mean() + 0.25 * bce_fn(p_ore, bore)
+            loss = (huber * sample_w).mean() + 0.45 * bce_fn(p_ore, bore)
             opt.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
@@ -299,18 +315,22 @@ def train_grade_model(
         sched.step()
 
         model.eval()
-        va_preds = []
+        va_preds, va_ores_ep = [], []
         with torch.no_grad():
             for bc, bt, bidw, _, _ in dl_va:
-                p_log, _ = model(bc.to(device), bt.to(device), bidw.to(device))
+                p_log, p_ore = model(bc.to(device), bt.to(device), bidw.to(device))
                 va_preds.append(p_log.cpu().numpy())
+                va_ores_ep.append(torch.sigmoid(p_ore).cpu().numpy())
         va_p_log = np.concatenate(va_preds)
+        va_p_ore = np.concatenate(va_ores_ep)
         val_rmse = float(np.sqrt(mean_squared_error(va_log, va_p_log)))
-        if val_rmse < best_loss:
-            best_loss = val_rmse
+        val_auc = float(roc_auc_score(va_ore, va_p_ore)) if len(np.unique(va_ore)) > 1 else 0.5
+        joint_score = val_rmse - 0.15 * val_auc
+        if joint_score < best_score:
+            best_score = joint_score
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
         if verbose and (ep + 1) % 10 == 0:
-            print(f"  Grade Epoch {ep+1}/{epochs} — val_log_RMSE={val_rmse:.4f} (best={best_loss:.4f})")
+            print(f"  Grade Epoch {ep+1}/{epochs} — val_log_RMSE={val_rmse:.4f}  val_AUC={val_auc:.3f}")
 
     if best_state is not None:
         model.load_state_dict(best_state)
@@ -350,20 +370,22 @@ def finetune_grade_on_all(
     bce_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
     opt = torch.optim.AdamW(
         model.parameters(),
-        lr=cfg.get("lr", 1.5e-3) * 0.2,
-        weight_decay=cfg.get("weight_decay", 1e-4),
+        lr=float(cfg.get("lr", 1.5e-3)) * 0.2,
+        weight_decay=float(cfg.get("weight_decay", 1e-4)),
     )
-    grad_clip = cfg.get("grad_clip", 2.0)
+    grad_clip = float(cfg.get("grad_clip", 2.0))
 
+    pot_thresh = float(np.log10(1.0 + AU_LOG_EPS))
     model.train()
     for _ in range(epochs):
         for bc, bt, bidw, blog, bore in dl:
             bc, bt, bidw = bc.to(device), bt.to(device), bidw.to(device)
             blog, bore = blog.to(device), bore.to(device)
             p_log, p_ore = model(bc, bt, bidw)
-            sample_w = 1.0 + 1.5 * bore
+            is_pot = (blog >= pot_thresh).float()
+            sample_w = 1.0 + 3.5 * bore + 1.5 * is_pot
             huber = F.smooth_l1_loss(p_log, blog, beta=0.35, reduction="none")
-            loss = (huber * sample_w).mean() + 0.25 * bce_fn(p_ore, bore)
+            loss = (huber * sample_w).mean() + 0.45 * bce_fn(p_ore, bore)
             opt.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)

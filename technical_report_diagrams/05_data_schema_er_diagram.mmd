@@ -1,0 +1,54 @@
+erDiagram
+    BOREHOLE_COLLAR ||--o{ PATERSON_INTERVAL : "contains (Hole_ID)"
+    BOREHOLE_COLLAR ||--o{ FIMISTON_INTERVAL : "contains (Hole_ID)"
+    FIMISTON_INTERVAL ||--o{ FIMISTON_INTERVAL : "wedge kickoff (GGGD053->GGGD053B)"
+    PATERSON_INTERVAL ||--|{ DESURVEYED_COMPOSITE : "5m composites"
+    FIMISTON_INTERVAL ||--|{ DESURVEYED_COMPOSITE : "2m cumulative composites"
+    PIPELINE_CONFIG ||--|| MODEL_CHECKPOINT : "hyperparameters"
+    DESURVEYED_COMPOSITE }|--|| MODEL_CHECKPOINT : "trains & validates"
+    MODEL_CHECKPOINT ||--|| VOXEL_MODEL_NPZ : "infers 3D block"
+    DESURVEYED_COMPOSITE }|--|| VOXEL_MODEL_NPZ : "hard-data conditioning"
+    VOXEL_MODEL_NPZ ||--o{ RESOURCE_SLICE_CSV : "slices & grade-tonnage"
+    VOXEL_MODEL_NPZ ||--o{ CAD_MESH_FILE : "Marching Cubes export"
+    VOXEL_MODEL_NPZ ||--o{ AUDIT_AND_VISUAL : "compliance, infill, HTML, PNG"
+
+    BOREHOLE_COLLAR {
+        string Hole_ID PK
+        float Easting
+        float Northing
+        float RL
+        float Max_Depth
+    }
+    FIMISTON_INTERVAL {
+        string SampleID PK
+        string Hole_ID FK
+        float From
+        float To
+        float Dip
+        float Azimuth
+        string Lithology
+        string Alteration
+        int Vein_type
+        int Shear_intensity
+        float Au_mean_ppm
+    }
+    DESURVEYED_COMPOSITE {
+        string Hole_ID FK
+        float X
+        float Y
+        float Z
+        float Depth_Below_Surf
+        int y
+        int y_strat
+        float Au_mean_ppm
+    }
+    VOXEL_MODEL_NPZ {
+        float64_1d gx_gy_gz
+        int16_3d masked_vol
+        float32_4d smooth_prob
+        float32_3d entropy_vol
+        float64_2d topo_2d_unconf_z
+        float32_3d au_grade_vol
+        float32_3d ore_prob_vol
+        int16_3d hi_vol
+    }

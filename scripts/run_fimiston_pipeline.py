@@ -22,6 +22,7 @@ import pandas as pd
 import torch
 from scipy.ndimage import gaussian_filter, zoom
 from scipy.spatial import cKDTree
+from sklearn.model_selection import StratifiedGroupKFold
 
 warnings.filterwarnings("ignore")
 
@@ -31,6 +32,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from src.config import load_config
 from src.data.fimiston_loader import (
     FIMISTON_COLOR_MAP,
+    VEIN_TYPE_NAMES,
     desurvey_fimiston_and_composite,
     load_fimiston_data,
 )
@@ -53,6 +55,7 @@ from src.models.grade_net import (
     predict_grade_volume,
     train_grade_model,
 )
+from src.models.highgrade_net import encode_alteration
 from src.postprocessing.volume import (
     apply_masks,
     compute_entropy,
@@ -193,8 +196,12 @@ def run_grade_cross_validation(
     num_classes: int,
     cfg: dict,
     device: torch.device,
+    alt_all: np.ndarray | None = None,
+    vein_type_all: np.ndarray | None = None,
+    shear_all: np.ndarray | None = None,
+    fold_splits: list | None = None,
 ):
-    """5-fold hole-grouped CV for GeoGradeResAttnNet."""
+    """5-fold CV for GeoGradeResAttnNet."""
     spatial_cfg = cfg.get("spatial", {})
     tr_cfg = {**cfg.get("model", {}), **cfg.get("training", {})}
     k = spatial_cfg.get("k_neighbors", 32)
@@ -203,26 +210,36 @@ def run_grade_cross_validation(
     epochs_grade = tr_cfg.get("epochs_grade_model", 35)
     ore_cutoff = float(tr_cfg.get("ore_cutoff_ppm", 0.5))
 
-    fold_splits = make_hole_grouped_folds(coords_4d, y_lith_all, holes_all, n_folds)
+    if fold_splits is None:
+        fold_splits = make_hole_grouped_folds(coords_4d, y_lith_all, holes_all, n_folds)
     oof_au = np.zeros(len(au_all), dtype=np.float32)
     oof_ore_p = np.zeros(len(au_all), dtype=np.float32)
     rows = []
 
     for fold_i, (tr_idx, va_idx) in enumerate(fold_splits):
         tr_holes = holes_all[tr_idx]
+        extra_tr = (
+            dict(
+                ref_alt=alt_all[tr_idx],
+                ref_vein_type=vein_type_all[tr_idx],
+                ref_shear=shear_all[tr_idx],
+            )
+            if alt_all is not None and vein_type_all is not None and shear_all is not None
+            else {}
+        )
         tr_tok, tr_idw = build_grade_knn_context(
             coords_3d_norm[tr_idx], coords_3d_norm[tr_idx],
             y_lith_all[tr_idx], au_all[tr_idx],
             k, num_classes, aniso_z,
             tr_holes, tr_holes, exclude_same_hole=True,
-            ore_cutoff_ppm=ore_cutoff,
+            ore_cutoff_ppm=ore_cutoff, **extra_tr,
         )
         va_tok, va_idw = build_grade_knn_context(
             coords_3d_norm[va_idx], coords_3d_norm[tr_idx],
             y_lith_all[tr_idx], au_all[tr_idx],
             k, num_classes, aniso_z,
             exclude_same_hole=False,
-            ore_cutoff_ppm=ore_cutoff,
+            ore_cutoff_ppm=ore_cutoff, **extra_tr,
         )
         va_pred_au, va_ore_p, _ = train_grade_model(
             coords_4d[tr_idx], tr_tok, tr_idw, au_all[tr_idx],
@@ -283,6 +300,8 @@ def main():
         filename=data_cfg.get("excel_filename"),
         sheet_name=data_cfg.get("sheet_name", "MasterSheet"),
         group_lithologies=data_cfg.get("group_lithologies", True),
+        remove_shear_from_lithology=data_cfg.get("remove_shear_from_lithology", False),
+        separate_felsic_volcano_sed=data_cfg.get("separate_felsic_volcano_sed", False),
     )
     print(f"Study Area: {area_label} | Raw intervals: {len(df):,}")
 
@@ -312,6 +331,10 @@ def main():
     y_strat_all = comp_df["y_strat"].values.astype(np.int64)
     au_all = comp_df["Au_mean_ppm"].values.astype(np.float32)
     holes_all = comp_df["Hole_ID"].values
+    alt_all = encode_alteration(comp_df["Alteration"].values) if "Alteration" in comp_df.columns else np.zeros(len(comp_df), dtype=np.int64)
+    vein_type_all = comp_df["Vein_type"].values.astype(np.int64) if "Vein_type" in comp_df.columns else np.zeros(len(comp_df), dtype=np.int64)
+    vein_occ_all = comp_df["Vein_occurrence"].values.astype(np.float32) if "Vein_occurrence" in comp_df.columns else np.zeros(len(comp_df), dtype=np.float32)
+    shear_all = comp_df["Shear_intensity"].values.astype(np.float32) if "Shear_intensity" in comp_df.columns else np.zeros(len(comp_df), dtype=np.float32)
 
     coord_encoder = CoordinateEncoder(coords_raw, depth_raw)
     coords_4d = coord_encoder.encode(coords_raw, depth_raw)
@@ -322,6 +345,17 @@ def main():
     aniso_z_strat = spatial_cfg.get("aniso_z_scale_strat", 6.0)
     training_cfg = {**cfg.get("model", {}), **cfg.get("training", {})}
     ore_cutoff = float(training_cfg.get("ore_cutoff_ppm", 0.5))
+    potential_cutoff = float(training_cfg.get("potential_cutoff_ppm", 1.0))
+    use_geo_grade = bool(
+        training_cfg.get("use_geological_grade_context", data_cfg.get("remove_shear_from_lithology", False))
+    )
+    grade_extra_full = (
+        dict(ref_alt=alt_all, ref_vein_type=vein_type_all, ref_shear=shear_all)
+        if use_geo_grade
+        else {}
+    )
+    seg_groups = np.array([f"{h}_{int(d // 30.0)}" for h, d in zip(comp_df["Hole_ID"], comp_df["Depth_m"])])
+    seg_splits = list(StratifiedGroupKFold(n_splits=training_cfg.get("n_folds", 5)).split(coords_4d, y_all, groups=seg_groups))
 
     # ==================================================================
     # STAGE 1: 5-Fold Hole-Grouped Cross-Validation (Lithology + Grade)
@@ -347,14 +381,62 @@ def main():
         print(report_txt)
 
         print("\n" + "=" * 70)
-        print("STAGE 1B: 5-Fold Hole-Grouped CV (3D Gold Grade Au_mean_ppm)")
+        print(f"STAGE 1B: 5-Fold Hole-Grouped CV (3D Gold Grade, cutoff={ore_cutoff} ppm)")
         print("=" * 70)
         _, _, grade_cv_df = run_grade_cross_validation(
             coords_4d, coords_3d_norm, y_all, au_all, holes_all,
             num_classes, cfg, device,
+            alt_all=alt_all if use_geo_grade else None,
+            vein_type_all=vein_type_all if use_geo_grade else None,
+            shear_all=shear_all if use_geo_grade else None,
         )
         grade_cv_df.to_csv(output_dir / "au_grade_cv_metrics.csv", index=False)
         print(grade_cv_df.to_string(index=False))
+
+        print("\n" + "=" * 70)
+        print("STAGE 1C: 5-Fold 30m Contiguous Segment-Block CV (All Lithology Classes)")
+        print("=" * 70)
+        oof_seg = np.zeros((len(y_all), num_classes), dtype=np.float32)
+        seg_rows = []
+        for s_i, (str_idx, sva_idx) in enumerate(seg_splits):
+            str_tok, _, _ = build_knn_context(
+                coords_3d_norm[str_idx], coords_3d_norm[str_idx], y_all[str_idx],
+                k, num_classes, aniso_z, holes_all[str_idx], holes_all[str_idx], exclude_same_hole=True,
+            )
+            sva_tok, _, _ = build_knn_context(
+                coords_3d_norm[sva_idx], coords_3d_norm[str_idx], y_all[str_idx],
+                k, num_classes, aniso_z, exclude_same_hole=False,
+            )
+            sp, _ = train_model(
+                coords_4d[str_idx], str_tok, y_all[str_idx],
+                coords_4d[sva_idx], sva_tok, y_all[sva_idx],
+                num_classes=num_classes, epochs=training_cfg.get("epochs_geo_model", 35),
+                cfg=training_cfg, device=device, verbose=False,
+            )
+            oof_seg[sva_idx] = sp
+            sm = evaluate(y_all[sva_idx], sp.argmax(axis=1), class_names)
+            seg_rows.append({
+                "Fold": s_i + 1,
+                "Lith_Acc": f"{sm['accuracy']*100:.2f}%",
+                "Macro_F1": f"{sm['macro_f1']:.4f}",
+                "Kappa": f"{sm['kappa']:.4f}",
+            })
+        pd.DataFrame(seg_rows).to_csv(output_dir / "segment_block_cv_results.csv", index=False)
+        seg_rep = print_report(y_all, oof_seg.argmax(axis=1), class_names)
+        (output_dir / "classification_report_segment_cv.txt").write_text(seg_rep)
+        print(seg_rep)
+
+        _, _, grade_seg_df = run_grade_cross_validation(
+            coords_4d, coords_3d_norm, y_all, au_all, holes_all,
+            num_classes, cfg, device,
+            alt_all=alt_all if use_geo_grade else None,
+            vein_type_all=vein_type_all if use_geo_grade else None,
+            shear_all=shear_all if use_geo_grade else None,
+            fold_splits=seg_splits,
+        )
+        grade_seg_df.to_csv(output_dir / "au_grade_segment_cv_metrics.csv", index=False)
+        print("Segment-Block Grade CV:")
+        print(grade_seg_df.to_string(index=False))
     else:
         cv_csv = output_dir / "v3_hierarchical_cv_results.csv"
         if args.from_checkpoints and cv_csv.exists():
@@ -398,9 +480,10 @@ def main():
         lith_model.load_state_dict(torch.load(lith_ckpt, map_location=device))
         lith_model.eval()
 
+        grade_tok_dim = 6 + num_classes + (12 if use_geo_grade else 2)
         grade_model = GeoGradeResAttnNet(
             coord_dim=coords_4d.shape[1],
-            token_dim=6 + num_classes + 2,
+            token_dim=grade_tok_dim,
             d_model=training_cfg.get("d_model", 128),
             n_heads=training_cfg.get("n_heads", 4),
             rff_dim=training_cfg.get("rff_dim", 64),
@@ -411,9 +494,8 @@ def main():
         grade_model.eval()
         print("Loaded all 3 checkpoints successfully.")
     else:
-        n_folds = training_cfg.get("n_folds", 5)
-        fold_splits = make_hole_grouped_folds(coords_4d, y_all, holes_all, n_folds)
-        tr_f, va_f = fold_splits[0]
+        # Use 30m segment-block split across all 42 holes so every lithology is present in Stage 2 train & val
+        tr_f, va_f = seg_splits[0]
 
         print("Training Stage 1 (Regolith Cover / Archean Basement)...")
         full_tok_s, _, _ = build_knn_context(
@@ -439,11 +521,11 @@ def main():
             cfg=training_cfg, device=device,
         )
 
-        print("Training Stage 2B (3D Gold Grade Au_mean_ppm Estimator)...")
+        print(f"Training Stage 2B (3D Gold Grade Au_mean_ppm Estimator, cutoff={ore_cutoff} ppm)...")
         full_tok_g, full_idw_g = build_grade_knn_context(
             coords_3d_norm, coords_3d_norm, y_all, au_all,
             k, num_classes, aniso_z, holes_all, holes_all,
-            exclude_same_hole=True, ore_cutoff_ppm=ore_cutoff,
+            exclude_same_hole=True, ore_cutoff_ppm=ore_cutoff, **grade_extra_full,
         )
         _, _, grade_model = train_grade_model(
             coords_4d[tr_f], full_tok_g[tr_f], full_idw_g[tr_f], au_all[tr_f],
@@ -499,7 +581,8 @@ def main():
     g_tok_s, _, _ = build_knn_context(grid_3d_valid, coords_3d_norm, y_strat_all, k, 2, aniso_z_strat)
     g_tok_l, _, _ = build_knn_context(grid_3d_valid, coords_3d_norm, y_all, k, num_classes, aniso_z)
     g_tok_g, g_idw_g = build_grade_knn_context(
-        grid_3d_valid, coords_3d_norm, y_all, au_all, k, num_classes, aniso_z, ore_cutoff_ppm=ore_cutoff
+        grid_3d_valid, coords_3d_norm, y_all, au_all, k, num_classes, aniso_z,
+        ore_cutoff_ppm=ore_cutoff, **grade_extra_full,
     )
 
     print("Predicting Cover/Basement probabilities...")
@@ -556,9 +639,14 @@ def main():
 
     au_raw_vol = np.nan_to_num(au_pred_flat.reshape(nx, ny, nz), nan=0.0)
     ore_raw_vol = np.nan_to_num(ore_prob_flat.reshape(nx, ny, nz), nan=0.0)
-    ore_mean_grade = float(au_all[au_all >= ore_cutoff].mean()) if (au_all >= ore_cutoff).any() else 1.8
-    neural_exp_vol = (1.0 - ore_raw_vol) * au_raw_vol + ore_raw_vol * np.maximum(
-        au_raw_vol, ore_mean_grade * ore_raw_vol
+    # Prior-odds calibration for BCEWithLogitsLoss pos_weight so P(ore) matches empirical base rate
+    pos_rate = max(float((au_all >= ore_cutoff).mean()), 0.02)
+    pos_w = (1.0 - pos_rate) / pos_rate
+    ore_cal_vol = ore_raw_vol / np.maximum(ore_raw_vol + (1.0 - ore_raw_vol) * pos_w, 1e-8)
+    ore_mean_grade = float(au_all[au_all >= ore_cutoff].mean()) if (au_all >= ore_cutoff).any() else ore_cutoff
+    boost_w = np.clip((ore_cal_vol - 0.20) / 0.80, 0.0, 1.0)
+    neural_exp_vol = (1.0 - boost_w) * au_raw_vol + boost_w * np.maximum(
+        au_raw_vol, ore_mean_grade * ore_cal_vol
     )
     comb_au_vol = np.where(valid_mask_3d, 0.45 * neural_exp_vol + 0.55 * idw_lin_vol, 0.0).astype(np.float32)
 
@@ -574,7 +662,7 @@ def main():
     au_std_vol = au_std_flat.reshape(nx, ny, nz)
     ore_prob_vol = np.where(
         valid_mask_3d & (den_g > 1e-4),
-        gaussian_filter(np.where(valid_mask_3d, ore_raw_vol, 0.0), sigma=grade_sigma) / np.maximum(den_g, 1e-6),
+        gaussian_filter(np.where(valid_mask_3d, ore_cal_vol, 0.0), sigma=grade_sigma) / np.maximum(den_g, 1e-6),
         np.nan,
     ).astype(np.float32)
 
@@ -596,8 +684,21 @@ def main():
     gold_zone_vol = np.full(masked_vol.shape, -1, dtype=np.int16)
     v_ok = valid_mask_3d & (~np.isnan(masked_au_vol))
     gold_zone_vol[v_ok] = 0
-    gold_zone_vol[v_ok & (masked_au_vol >= 1.0)] = 1
-    gold_zone_vol[v_ok & (masked_au_vol >= 2.0)] = 2
+    gold_zone_vol[v_ok & (masked_au_vol >= potential_cutoff)] = 1
+    gold_zone_vol[v_ok & (masked_au_vol >= ore_cutoff)] = 2
+
+    # 3-D Vein Occurrence & Vein Type volumes (0=No Vein, 1=Quartz, 2=Carbonate, 3=Quartz-Carbonate)
+    d_v, i_v = tree_idw.query(grid_xyz[valid_flat] * scale_idw, k=16)
+    w_v = 1.0 / (d_v + 15.0) ** 2.0
+    w_v /= np.maximum(w_v.sum(axis=1, keepdims=True), 1e-12)
+    vein_occ_flat = np.full(len(grid_xyz), np.nan, dtype=np.float32)
+    vein_occ_flat[valid_flat] = (w_v * vein_occ_all[i_v]).sum(axis=1).astype(np.float32)
+    vein_occ_vol = vein_occ_flat.reshape(nx, ny, nz)
+
+    vein_probs_v = np.column_stack([(w_v * (vein_type_all[i_v] == vt)).sum(axis=1) for vt in range(4)])
+    vein_type_flat = np.full(len(grid_xyz), -1, dtype=np.int16)
+    vein_type_flat[valid_flat] = vein_probs_v.argmax(axis=1).astype(np.int16)
+    vein_type_vol = vein_type_flat.reshape(nx, ny, nz)
 
     unconf_z = extract_unconformity_surface(
         smooth_base_prob, gx, gy, gz, topo_2d, dist_xy_2d, max_support_xy
@@ -616,18 +717,34 @@ def main():
         hi_vol = np.where(hi_valid, hi_prob.argmax(axis=-1), -1).astype(np.int16)
         hi_au_num = zoom(np.nan_to_num(masked_au_vol, nan=0.0), zoom=upsample, order=1)
         hi_au_vol = np.where(hi_valid, np.clip(hi_au_num, 0.0, max_au_cap), np.nan).astype(np.float32)
+        hi_vt_probs = np.stack([
+            zoom(np.where(valid_mask_3d & (vein_type_vol == vt), 1.0, 0.0).astype(np.float32), zoom=upsample, order=1)
+            for vt in range(4)
+        ], axis=-1)
+        hi_vein_type = np.where(hi_valid, hi_vt_probs.argmax(axis=-1), -1).astype(np.int16)
     else:
         hi_prob, hi_base_p = smooth_prob, smooth_base_prob
         hi_gx, hi_gy, hi_gz = gx, gy, gz
         hi_valid = valid_mask_3d
         hi_vol = masked_vol.copy()
         hi_au_vol = masked_au_vol.copy()
+        hi_vein_type = vein_type_vol.copy()
 
     hi_vol, hi_au_vol, bh_honor_before, bh_honor_after = condition_voxels_lith_and_grade(
         hi_vol, hi_au_vol, comp_df, hi_gx, hi_gy, hi_gz
     )
+    # Condition hi_vein_type and vein_type_vol to borehole vein logs
+    for target_vt, t_gx, t_gy, t_gz in [(vein_type_vol, gx, gy, gz), (hi_vein_type, hi_gx, hi_gy, hi_gz)]:
+        b_ix = np.clip(np.round((comp_df["X"].values - t_gx[0]) / (t_gx[1] - t_gx[0])).astype(int), 0, len(t_gx) - 1)
+        b_iy = np.clip(np.round((comp_df["Y"].values - t_gy[0]) / (t_gy[1] - t_gy[0])).astype(int), 0, len(t_gy) - 1)
+        b_iz = np.clip(np.round((comp_df["Z"].values - t_gz[0]) / (t_gz[1] - t_gz[0])).astype(int), 0, len(t_gz) - 1)
+        vt_agg = pd.DataFrame({"ix": b_ix, "iy": b_iy, "iz": b_iz, "vt": vein_type_all}).groupby(["ix", "iy", "iz"], as_index=False).agg(vt_mode=("vt", lambda s: int(s.value_counts().index[0])))
+        target_vt[vt_agg["ix"].values, vt_agg["iy"].values, vt_agg["iz"].values] = vt_agg["vt_mode"].values
+
     print(f"Core borehole honor: {bh_core_before:.1f}% -> {bh_core_after:.1f}% | "
           f"Upsampled honor: {bh_honor_before:.1f}% -> {bh_honor_after:.1f}%")
+
+    vein_type_names = [VEIN_TYPE_NAMES[i] for i in range(4)]
 
     # Save complete 3D model NPZ
     np.savez_compressed(
@@ -646,6 +763,12 @@ def main():
         ore_prob_vol=masked_ore_prob_vol,
         gold_zone_vol=gold_zone_vol,
         gold_zone_names=np.array(gold_zone_names),
+        vein_occ_vol=vein_occ_vol,
+        vein_type_vol=vein_type_vol,
+        hi_vein_type=hi_vein_type,
+        vein_type_names=np.array(vein_type_names),
+        ore_cutoff_ppm=np.array([ore_cutoff], dtype=np.float32),
+        potential_cutoff_ppm=np.array([potential_cutoff], dtype=np.float32),
         hi_gx=hi_gx, hi_gy=hi_gy, hi_gz=hi_gz,
         hi_vol=hi_vol, hi_au_vol=hi_au_vol,
     )
@@ -659,7 +782,9 @@ def main():
     print("=" * 70)
 
     # Center cross-sections & fence on the mineralized core (deep holes) instead of shallow IAC corner
-    ore_comp = comp_df[comp_df["Au_mean_ppm"] >= 0.5]
+    ore_comp = comp_df[comp_df["Au_mean_ppm"] >= ore_cutoff]
+    if len(ore_comp) == 0:
+        ore_comp = comp_df[comp_df["Au_mean_ppm"] >= 0.5]
     if len(ore_comp) > 0:
         focus_xy = (float(ore_comp["X"].median()), float(ore_comp["Y"].median()))
     else:

@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Dict, List
 
 import matplotlib.pyplot as plt
-from matplotlib.colors import ListedColormap, LogNorm
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap, LogNorm
 from matplotlib.patches import Patch
 import numpy as np
 import pandas as pd
@@ -173,6 +173,56 @@ def compute_grade_tonnage_curve(
     return pd.DataFrame(rows)
 
 
+def _make_au_threshold_cmap(cutoff_ppm: float = 2.0, vmin: float = 0.005, vmax: float = 5.0):
+    """Build a high-contrast colormap with distinct visual break at *cutoff_ppm* (2.0 ppm)."""
+    l_min, l_max = np.log10(vmin), np.log10(vmax)
+    def pos(v: float) -> float:
+        return float(np.clip((np.log10(v) - l_min) / max(l_max - l_min, 1e-6), 0.0, 1.0))
+
+    p_05 = pos(min(0.5, cutoff_ppm * 0.45))
+    p_pot = pos(min(1.0, cutoff_ppm * 0.75))
+    p_cut_lo = max(0.01, pos(cutoff_ppm) - 0.005)
+    p_cut_hi = min(0.99, pos(cutoff_ppm) + 0.005)
+    p_hi = min(0.995, p_cut_hi + (1.0 - p_cut_hi) * 0.5)
+
+    stops = [
+        (0.0, "#0b1120"),
+        (p_05 * 0.6, "#1e3a8a"),
+        (p_05, "#0284c7"),
+        (p_pot, "#14b8a6"),
+        (p_cut_lo, "#f59e0b"),     # Amber/orange right up to 2.0 ppm (Potential)
+        (p_cut_hi, "#ef4444"),     # Sharp visual jump to crimson at >= 2.0 ppm (Prospect)
+        (p_hi, "#f43f5e"),
+        (1.0, "#fde047"),
+    ]
+    # Ensure strictly increasing positions
+    clean_stops = []
+    last_p = -1.0
+    for p, col in stops:
+        p_c = max(p, last_p + 1e-4)
+        clean_stops.append((min(p_c, 1.0), col))
+        last_p = min(p_c, 1.0)
+    clean_stops[0] = (0.0, clean_stops[0][1])
+    clean_stops[-1] = (1.0, clean_stops[-1][1])
+    return LinearSegmentedColormap.from_list("au_2ppm_split", clean_stops)
+
+
+def _make_plotly_au_colorscale(cutoff_ppm: float = 2.0, vmin: float = 0.005, vmax: float = 5.0):
+    l_min, l_max = np.log10(vmin), np.log10(vmax)
+    def pos(v: float) -> float:
+        return float(np.clip((np.log10(v) - l_min) / max(l_max - l_min, 1e-6), 0.0, 1.0))
+
+    p_cut = pos(cutoff_ppm)
+    return [
+        [0.0, "#0b1120"],
+        [round(pos(0.1), 4), "#1e3a8a"],
+        [round(pos(0.5), 4), "#06b6d4"],
+        [round(max(0.01, p_cut - 0.01), 4), "#f59e0b"],
+        [round(min(0.99, p_cut + 0.01), 4), "#ef4444"],
+        [1.0, "#fde047"],
+    ]
+
+
 def compute_rock_type_grade_tonnage(
     masked_vol: np.ndarray,
     au_vol: np.ndarray,
@@ -181,10 +231,12 @@ def compute_rock_type_grade_tonnage(
     voxel_vol_m3: float,
     class_names: List[str],
     sg_arr: np.ndarray,
+    ore_cutoff: float = 2.0,
 ) -> pd.DataFrame:
-    """Compute per-lithology Volume, Tonnage, Mean Au Grade, Contained Gold & Ore (>=0.5 ppm)."""
+    """Compute per-lithology Volume, Tonnage, Mean Au Grade, Contained Gold & Ore (>=ore_cutoff ppm)."""
     valid = (masked_vol >= 0) & (~np.isnan(au_vol))
     tot_valid = int(valid.sum())
+    co_tag = f"{ore_cutoff:g}ppm"
     rows = []
 
     for c_idx, cname in enumerate(class_names):
@@ -195,10 +247,10 @@ def compute_rock_type_grade_tonnage(
         metal_g = float((ton_vol[cm] * au_vol[cm]).sum()) if cnt > 0 else 0.0
         mean_au = (metal_g / ton_c) if ton_c > 0 else 0.0
 
-        ore05 = cm & (au_vol >= 0.5)
-        ore05_ton = float(ton_vol[ore05].sum()) if ore05.any() else 0.0
-        ore05_metal_g = float((ton_vol[ore05] * au_vol[ore05]).sum()) if ore05.any() else 0.0
-        ore05_grade = (ore05_metal_g / ore05_ton) if ore05_ton > 0 else 0.0
+        ore_m = cm & (au_vol >= ore_cutoff)
+        ore_ton = float(ton_vol[ore_m].sum()) if ore_m.any() else 0.0
+        ore_metal_g = float((ton_vol[ore_m] * au_vol[ore_m]).sum()) if ore_m.any() else 0.0
+        ore_grade = (ore_metal_g / ore_ton) if ore_ton > 0 else 0.0
 
         mean_ent = float(np.nanmean(entropy_vol[cm])) if cnt > 0 else float("nan")
         rows.append({
@@ -212,9 +264,9 @@ def compute_rock_type_grade_tonnage(
             "Mean_Au_Grade_ppm": round(mean_au, 4),
             "Contained_Au_kg": round(metal_g / 1e3, 2),
             "Contained_Au_oz": round(metal_g / TROY_OZ_G, 1),
-            "Ore_ge_0.5ppm_Mt": round(ore05_ton / 1e6, 4),
-            "Ore_ge_0.5ppm_Grade_ppm": round(ore05_grade, 4),
-            "Ore_ge_0.5ppm_Au_oz": round(ore05_metal_g / TROY_OZ_G, 1),
+            f"Ore_ge_{co_tag}_Mt": round(ore_ton / 1e6, 4),
+            f"Ore_ge_{co_tag}_Grade_ppm": round(ore_grade, 4),
+            f"Ore_ge_{co_tag}_Au_oz": round(ore_metal_g / TROY_OZ_G, 1),
             "Mean_Norm_Entropy": round(mean_ent, 4) if not np.isnan(mean_ent) else np.nan,
         })
 
@@ -224,8 +276,8 @@ def compute_rock_type_grade_tonnage(
     df["Tonnage_Pct"] = (100.0 * df["Tonnage_t"] / max(tot_ton, 1e-9)).round(2)
     df["Metal_Pct"] = (100.0 * df["Contained_Au_oz"] / max(tot_metal_oz, 1e-9)).round(2)
 
-    tot_ore05_t = float((ton_vol[valid & (au_vol >= 0.5)]).sum())
-    tot_ore05_g = float((ton_vol[valid & (au_vol >= 0.5)] * au_vol[valid & (au_vol >= 0.5)]).sum())
+    tot_ore_t = float((ton_vol[valid & (au_vol >= ore_cutoff)]).sum())
+    tot_ore_g = float((ton_vol[valid & (au_vol >= ore_cutoff)] * au_vol[valid & (au_vol >= ore_cutoff)]).sum())
     total_row = pd.DataFrame([{
         "Class_ID": -1,
         "Rock_Type": "TOTAL_SUPPORTED",
@@ -237,9 +289,9 @@ def compute_rock_type_grade_tonnage(
         "Mean_Au_Grade_ppm": round((float((ton_vol[valid] * au_vol[valid]).sum()) / max(tot_ton, 1e-9)), 4),
         "Contained_Au_kg": round(float(df["Contained_Au_kg"].sum()), 2),
         "Contained_Au_oz": round(tot_metal_oz, 1),
-        "Ore_ge_0.5ppm_Mt": round(tot_ore05_t / 1e6, 4),
-        "Ore_ge_0.5ppm_Grade_ppm": round(tot_ore05_g / max(tot_ore05_t, 1e-9), 4),
-        "Ore_ge_0.5ppm_Au_oz": round(tot_ore05_g / TROY_OZ_G, 1),
+        f"Ore_ge_{co_tag}_Mt": round(tot_ore_t / 1e6, 4),
+        f"Ore_ge_{co_tag}_Grade_ppm": round(tot_ore_g / max(tot_ore_t, 1e-9), 4),
+        f"Ore_ge_{co_tag}_Au_oz": round(tot_ore_g / TROY_OZ_G, 1),
         "Mean_Norm_Entropy": round(float(np.nanmean(entropy_vol[valid])), 4) if tot_valid > 0 else np.nan,
         "Tonnage_Pct": 100.0,
         "Metal_Pct": 100.0,
@@ -301,20 +353,26 @@ def plot_paired_lith_and_grade_sections(
     class_colors: List[str],
     disc_norm,
     out_path: Path,
+    ore_cutoff: float = 2.0,
 ) -> None:
     """
     Plot 5 representative sections with Top Row = Lithology, Bottom Row = Au Grade (ppm),
-    annotated with each section's Tonnage, Mean Au Grade, and Ore (>=0.5 ppm) oz.
+    with a distinct visual color break at *ore_cutoff* (2.0 ppm) and contour overlay.
     """
     indices = _pick_rich_indices(slice_df, n_panels=5)
     if not indices:
         return
 
+    au_vmax = max(5.0, float(np.nanpercentile(au_vol, 99.5)))
     cmap_lith = ListedColormap(class_colors)
     cmap_lith.set_bad(color="#f4f6f8")
-    cmap_au = plt.cm.inferno.copy()
+    cmap_au = _make_au_threshold_cmap(ore_cutoff, vmin=0.005, vmax=au_vmax)
     cmap_au.set_bad(color="#f4f6f8")
-    au_norm = LogNorm(vmin=0.005, vmax=max(5.0, float(np.nanpercentile(au_vol, 99.5))))
+    au_norm = LogNorm(vmin=0.005, vmax=au_vmax)
+
+    ore_col_key = f"Ore_Au_oz__ge_{ore_cutoff:.1f}ppm"
+    if ore_col_key not in slice_df.columns:
+        ore_col_key = "Ore_Au_oz__ge_0.5ppm"
 
     n_cols = len(indices)
     fig, axes = plt.subplots(2, n_cols, figsize=(4.3 * n_cols, 9.2))
@@ -325,12 +383,13 @@ def plot_paired_lith_and_grade_sections(
         row = slice_df.loc[slice_df["Slice_Index"] == s_idx].iloc[0]
         ton_mt = row["Total_Tonnage_t"] / 1e6
         mean_au = row["Mean_Au_Grade_ppm"]
-        ore_oz = row["Ore_Au_oz__ge_0.5ppm"]
+        ore_oz = row[ore_col_key]
 
         if mode == "horizontal":
             l_arr = np.ma.masked_where(masked_vol[:, :, s_idx].T < 0, masked_vol[:, :, s_idx].T)
             g_arr = np.ma.masked_invalid(au_vol[:, :, s_idx].T)
             extent = [gx[0] / 1000, gx[-1] / 1000, gy[0] / 1000, gy[-1] / 1000]
+            cx_grid, cy_grid = gx / 1000, gy / 1000
             header = f"Z = {gz[s_idx]:.0f} m"
             xl, yl = "Easting (km)", "Northing (km)"
             unconf_line = None
@@ -338,6 +397,7 @@ def plot_paired_lith_and_grade_sections(
             l_arr = np.ma.masked_where(masked_vol[:, s_idx, :].T < 0, masked_vol[:, s_idx, :].T)
             g_arr = np.ma.masked_invalid(au_vol[:, s_idx, :].T)
             extent = [gx[0] / 1000, gx[-1] / 1000, gz[0], gz[-1]]
+            cx_grid, cy_grid = gx / 1000, gz
             header = f"E-W | Y = {gy[s_idx]/1000:.2f} km"
             xl, yl = "Easting (km)", "Elevation Z (m)"
             unconf_line = (gx / 1000, unconf_z[:, s_idx])
@@ -345,6 +405,7 @@ def plot_paired_lith_and_grade_sections(
             l_arr = np.ma.masked_where(masked_vol[s_idx, :, :].T < 0, masked_vol[s_idx, :, :].T)
             g_arr = np.ma.masked_invalid(au_vol[s_idx, :, :].T)
             extent = [gy[0] / 1000, gy[-1] / 1000, gz[0], gz[-1]]
+            cx_grid, cy_grid = gy / 1000, gz
             header = f"N-S | X = {gx[s_idx]/1000:.2f} km"
             xl, yl = "Northing (km)", "Elevation Z (m)"
             unconf_line = (gy / 1000, unconf_z[s_idx, :])
@@ -365,15 +426,19 @@ def plot_paired_lith_and_grade_sections(
             np.ma.masked_where(g_arr.mask, np.clip(g_arr, 0.005, None)),
             origin="lower", extent=extent, aspect="auto", cmap=cmap_au, norm=au_norm,
         )
+        g_raw = np.where(g_arr.mask, 0.0, g_arr.data)
+        if float(g_raw.max()) >= ore_cutoff:
+            ax_bot.contour(cx_grid, cy_grid, g_raw, levels=[ore_cutoff], colors=["#ffffff"], linewidths=1.3)
         if unconf_line is not None:
-            ax_bot.plot(unconf_line[0], unconf_line[1], "w--", lw=1.2, alpha=0.8)
-        ax_bot.set_title(f"Ore (>=0.5 g/t): {ore_oz:,.0f} oz Au", fontsize=9.0)
+            ax_bot.plot(unconf_line[0], unconf_line[1], "w--", lw=1.1, alpha=0.75)
+        ax_bot.set_title(f"Prospect (>={ore_cutoff:g} g/t): {ore_oz:,.0f} oz Au", fontsize=9.0)
         ax_bot.set_xlabel(xl, fontsize=9)
         if c_i == 0:
             ax_bot.set_ylabel(f"Au Grade (g/t)\n{yl}", fontsize=9)
 
     cbar_ax = fig.add_axes([0.92, 0.14, 0.015, 0.32])
-    fig.colorbar(im_au, cax=cbar_ax, label="Predicted Au Grade (g/t = ppm, log)")
+    cbar = fig.colorbar(im_au, cax=cbar_ax, label=f"Au Grade (g/t, <{ore_cutoff:g}=Blue/Amber | >={ore_cutoff:g}=Red/Gold)")
+    cbar.ax.axhline(ore_cutoff, color="white", lw=1.8)
 
     handles = [Patch(facecolor=class_colors[i], edgecolor="black", label=class_names[i]) for i in range(len(class_names))]
     fig.legend(handles=handles, loc="lower center", ncol=min(len(handles), 4), frameon=True, fontsize=9, bbox_to_anchor=(0.48, 0.01))
@@ -394,6 +459,7 @@ def plot_grade_tonnage_summary(
     horiz_df: pd.DataFrame,
     class_colors: List[str],
     out_path: Path,
+    ore_cutoff: float = 2.0,
 ) -> None:
     """Plot Grade-Tonnage curves, Tonnage & Metal by Lithology, and Z-Bench Ore profile."""
     fig, axes = plt.subplots(1, 3, figsize=(19.5, 5.8))
@@ -425,14 +491,17 @@ def plot_grade_tonnage_summary(
     ax2.set_title("Contained Gold & Mean Grade by Lithology", fontweight="bold")
     ax2.grid(axis="x", alpha=0.3)
 
-    # 3. Z-Bench Ore (>= 0.5 g/t) Tonnage & Contained Gold Profile
+    # 3. Z-Bench Ore (>= ore_cutoff g/t) Tonnage & Contained Gold Profile
     ax3 = axes[2]
     act = horiz_df[horiz_df["Valid_Voxels"] > 0]
     dz = float(np.median(np.diff(np.sort(horiz_df["Elevation_Z_m"].values)))) * 0.85
-    ax3.barh(act["Elevation_Z_m"], act["Ore_Ton_t__ge_0.5ppm"] / 1e6, height=dz, color="#e6a12e", edgecolor="none", label="Ore >=0.5 g/t (Mt)")
-    ax3.set_xlabel("Bench Ore Tonnage >= 0.5 g/t Au (Mt)")
+    ton_col = f"Ore_Ton_t__ge_{ore_cutoff:.1f}ppm"
+    if ton_col not in act.columns:
+        ton_col = "Ore_Ton_t__ge_0.5ppm"
+    ax3.barh(act["Elevation_Z_m"], act[ton_col] / 1e6, height=dz, color="#ef4444" if ore_cutoff >= 2.0 else "#e6a12e", edgecolor="none", label=f"Prospect >= {ore_cutoff:g} g/t (Mt)")
+    ax3.set_xlabel(f"Bench Ore Tonnage >= {ore_cutoff:g} g/t Au (Mt)")
     ax3.set_ylabel("Elevation Z (m)")
-    ax3.set_title("Z-Bench Ore Distribution (>= 0.5 g/t Au)", fontweight="bold")
+    ax3.set_title(f"Z-Bench Ore Distribution (>= {ore_cutoff:g} g/t Au)", fontweight="bold")
     ax3.grid(alpha=0.3)
 
     plt.tight_layout()
@@ -534,9 +603,9 @@ def build_interactive_3d_grade_tonnage(
                 pass
 
     # 3. Interactive Multi-Section Slices (Horizontal Z-Benches, Vertical E-W, Vertical N-S)
-    # Use log10(Au) for crisp visual dynamic range on section surfaces
+    # Use log10(Au) with distinct break at 2.0 ppm (below = cool blue/amber, above = bright red/gold)
     cmin_log, cmax_log = np.log10(0.005), np.log10(5.0)
-    au_colorscale = "Inferno"
+    au_colorscale = _make_plotly_au_colorscale(2.0, vmin=0.005, vmax=5.0)
 
     def _slice_log(arr2d):
         return np.where(np.isnan(arr2d), np.nan, np.log10(np.clip(arr2d, 0.005, 5.0)))
@@ -611,20 +680,21 @@ def build_interactive_3d_grade_tonnage(
         name="Regolith-Basement Unconformity", showlegend=True,
     ))
 
-    # 5. Real Borehole Assay Traces colored by Gold_Zone
+    # 5. Real Borehole Assay Traces colored clearly below vs above 2.0 ppm (+ Veins!)
     zone_styles = [
-        ("Barren (<1.0 g/t)", comp_df[comp_df["Au_mean_ppm"] < 1.0], "#94a3b8", 2.0, 0.45),
-        ("Potential (1.0-2.0 g/t)", comp_df[(comp_df["Au_mean_ppm"] >= 1.0) & (comp_df["Au_mean_ppm"] < 2.0)], "#f59e0b", 4.2, 0.95),
-        ("Prospect (>=2.0 g/t)", comp_df[comp_df["Au_mean_ppm"] >= 2.0], "#ef4444", 5.5, 1.00),
+        ("Below Cutoff (<1.0 g/t)", comp_df[comp_df["Au_mean_ppm"] < 1.0], "#38bdf8", 1.8, 0.35),
+        ("Potential (1.0-2.0 g/t)", comp_df[(comp_df["Au_mean_ppm"] >= 1.0) & (comp_df["Au_mean_ppm"] < 2.0)], "#f59e0b", 4.6, 0.95),
+        ("Prospect (>=2.0 g/t)", comp_df[comp_df["Au_mean_ppm"] >= 2.0], "#ff1e56", 6.2, 1.00),
     ]
     for z_lbl, sub_df, z_col, z_sz, z_op in zone_styles:
         if len(sub_df) == 0:
             continue
+        vdata_col = sub_df["Vein_data"] if "Vein_data" in sub_df.columns else ["N/A"] * len(sub_df)
         htext = [
-            f"Hole: {h}<br>Rock: {r}<br>Au: {a:.3f} g/t<br>Zone: {gz_s}<br>Depth: {d:.1f} m"
-            for h, r, a, gz_s, d in zip(
+            f"Hole: {h}<br>Rock: {r}<br>Au: {a:.3f} g/t<br>Zone: {gz_s}<br>Vein: {vd}<br>Depth: {d:.1f} m"
+            for h, r, a, gz_s, vd, d in zip(
                 sub_df["Hole_ID"], sub_df["Rock type"], sub_df["Au_mean_ppm"],
-                sub_df["Gold_Zone"], sub_df["Depth_m"],
+                sub_df["Gold_Zone"], vdata_col, sub_df["Depth_m"],
             )
         ]
         fig.add_trace(go.Scatter3d(
@@ -660,17 +730,21 @@ def build_interactive_3d_grade_tonnage(
     )
 
     fig.update_layout(
-        title="Fimiston 3D Interactive Orebody, Gold Grade Shells & Multi-Direction Sections",
+        title=dict(
+            text="Fimiston 3D Interactive Orebody, Gold Grade Shells & Multi-Direction Sections",
+            x=0.5, y=0.98, xanchor="center", yanchor="top", yref="container",
+            font=dict(size=15),
+        ),
         updatemenus=[dict(
             buttons=buttons,
             direction="down",
             showactive=True,
-            x=0.01, y=1.08, xanchor="left", yanchor="top",
-            bgcolor="rgba(255,255,255,0.92)",
+            x=0.01, y=1.045, xanchor="left", yanchor="top",
+            bgcolor="rgba(255,255,255,0.95)", font=dict(color="#0f172a", size=11),
         )],
         annotations=[dict(
             text=summary_text,
-            x=0.01, y=0.97, xref="paper", yref="paper",
+            x=0.01, y=0.96, xref="paper", yref="paper",
             xanchor="left", yanchor="top", showarrow=False,
             align="left", bgcolor="rgba(255,255,255,0.88)",
             bordercolor="#cbd5e1", borderwidth=1, font=dict(size=11.5),
@@ -684,7 +758,7 @@ def build_interactive_3d_grade_tonnage(
         ),
         legend=dict(itemsizing="constant", x=0.72, y=0.98),
         height=850,
-        margin=dict(t=95, b=20, l=20, r=20),
+        margin=dict(t=120, b=20, l=20, r=20),
     )
     fig.write_html(str(out_path))
     print(f"Saved interactive 3D Grade-Tonnage viewer to {out_path}")
@@ -702,6 +776,11 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
 
     cfg = load_config(args.config)
+    data_cfg = cfg.get("data", {})
+    training_cfg = cfg.get("training", {})
+    ore_cutoff = float(training_cfg.get("ore_cutoff_ppm", 0.5))
+    co_tag = f"{ore_cutoff:g}ppm"
+
     z_data = np.load(args.npz, allow_pickle=True)
     gx = z_data["gx"]
     gy = z_data["gy"]
@@ -735,7 +814,9 @@ def main():
 
     # 2. Global Grade-Tonnage Curve, Rock Type Summary, and Gold_Zone Summary
     gt_df = compute_grade_tonnage_curve(masked_vol, au_vol, ton_vol, voxel_vol_m3)
-    rock_df = compute_rock_type_grade_tonnage(masked_vol, au_vol, ton_vol, entropy_vol, voxel_vol_m3, class_names, sg_arr)
+    rock_df = compute_rock_type_grade_tonnage(
+        masked_vol, au_vol, ton_vol, entropy_vol, voxel_vol_m3, class_names, sg_arr, ore_cutoff=ore_cutoff
+    )
     gz_df = compute_gold_zone_summary(gold_zone_vol, au_vol, ton_vol, voxel_vol_m3, gold_zone_names)
 
     gt_df.to_csv(out_dir / "grade_tonnage_curve.csv", index=False)
@@ -746,26 +827,31 @@ def main():
     plot_paired_lith_and_grade_sections(
         masked_vol, au_vol, gx, gy, gz, unconf_z, horiz_df, "horizontal",
         class_names, class_colors, disc_norm, out_dir / "horizontal_z_sections_lithology_and_grade.png",
+        ore_cutoff=ore_cutoff,
     )
     plot_paired_lith_and_grade_sections(
         masked_vol, au_vol, gx, gy, gz, unconf_z, ew_df, "vertical_ew",
         class_names, class_colors, disc_norm, out_dir / "vertical_ew_sections_lithology_and_grade.png",
+        ore_cutoff=ore_cutoff,
     )
     plot_paired_lith_and_grade_sections(
         masked_vol, au_vol, gx, gy, gz, unconf_z, ns_df, "vertical_ns",
         class_names, class_colors, disc_norm, out_dir / "vertical_ns_sections_lithology_and_grade.png",
+        ore_cutoff=ore_cutoff,
     )
     plot_grade_tonnage_summary(
         gt_df, rock_df, horiz_df, class_colors, out_dir / "grade_tonnage_curves_and_summary.png",
+        ore_cutoff=ore_cutoff,
     )
 
     # 4. Interactive 3D Orebody, Sections & Grade-Tonnage HTML Viewer
-    data_cfg = cfg.get("data", {})
     df_raw, _ = load_fimiston_data(
         args.data_dir,
         filename=data_cfg.get("excel_filename"),
         sheet_name=data_cfg.get("sheet_name", "MasterSheet"),
         group_lithologies=data_cfg.get("group_lithologies", True),
+        remove_shear_from_lithology=data_cfg.get("remove_shear_from_lithology", False),
+        separate_felsic_volcano_sed=data_cfg.get("separate_felsic_volcano_sed", False),
     )
     comp_df = desurvey_fimiston_and_composite(df_raw, step_m=data_cfg.get("composite_step_m", 2.0))
     build_interactive_3d_grade_tonnage(
@@ -778,8 +864,8 @@ def main():
     print(f"Saved Fimiston section & grade-tonnage outputs to: {out_dir}")
     print("\n=== GRADE-TONNAGE CURVE (BY AU CUT-OFF) ===")
     print(gt_df[["Cutoff_Au_ppm", "Ore_Tonnage_Mt", "Mean_Au_Grade_ppm", "Contained_Au_koz", "Pct_of_Total_Tonnage", "Pct_of_Total_Metal"]].to_string(index=False))
-    print("\n=== ROCK-TYPE GRADE & TONNAGE SUMMARY ===")
-    print(rock_df[["Rock_Type", "Tonnage_Mt", "Mean_Au_Grade_ppm", "Contained_Au_oz", "Ore_ge_0.5ppm_Mt", "Ore_ge_0.5ppm_Grade_ppm", "Ore_ge_0.5ppm_Au_oz"]].to_string(index=False))
+    print(f"\n=== ALL {len(class_names)} ROCK-TYPES GRADE & TONNAGE SUMMARY (CUTOFF={ore_cutoff:g} ppm) ===")
+    print(rock_df[["Rock_Type", "Tonnage_Mt", "Mean_Au_Grade_ppm", "Contained_Au_oz", f"Ore_ge_{co_tag}_Mt", f"Ore_ge_{co_tag}_Grade_ppm", f"Ore_ge_{co_tag}_Au_oz"]].to_string(index=False))
     print("\n=== GOLD ZONE SUMMARY ===")
     print(gz_df[["Gold_Zone", "Tonnage_Mt", "Tonnage_Pct", "Mean_Au_Grade_ppm", "Contained_Au_oz", "Metal_Pct"]].to_string(index=False))
 

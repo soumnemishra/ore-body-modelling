@@ -1,0 +1,43 @@
+sequenceDiagram
+    actor User as Analyst / CLI
+    participant Entry as main.py / run_fimiston_pipeline.py
+    participant Cfg as src/config.py
+    participant Data as src/data/*
+    participant Train as src/training/* & src/models/*
+    participant Post as src/postprocessing/volume.py
+    participant Viz as src/visualization/* & Export Scripts
+    participant Disk as File Storage (data/, outputs*/)
+
+    User->>Entry: Invoke CLI (--config, --output-dir, flags)
+    Entry->>Cfg: load_config(yaml_path, cli_overrides)
+    Cfg-->>Entry: Merged config dict
+    Entry->>Data: load_and_clean / load_fimiston_data()
+    Data->>Disk: Read Excel workbook
+    Disk-->>Data: Raw interval DataFrame
+    Data-->>Entry: Cleaned intervals + collars + TPS Topography + composites
+    Entry->>Data: encode_labels(), build_domain_masks(), CoordinateEncoder()
+
+    opt Cross-Validation Enabled (not --skip-cv and not --from-checkpoints)
+        Entry->>Train: run_cross_validation() [+ run_grade_cross_validation()]
+        Train->>Data: build_knn_context(exclude_same_hole=True) per fold
+        Train-->>Entry: OOF probabilities, metrics & classification report
+        Entry->>Disk: Write CV CSVs & classification_report_v3.txt
+    end
+
+    alt --from-checkpoints
+        Entry->>Disk: torch.load(strat/lith/au_grade_model_v3.pt)
+    else Fresh Training
+        Entry->>Train: train_model() + finetune_on_all() (Strat, Lith, Grade)
+        Train-->>Entry: Trained PyTorch models
+        Entry->>Disk: torch.save(*.pt checkpoints)
+    end
+
+    Entry->>Post: build_3d_grid(), compute_masks(), predict_volume(MC-Dropout)
+    Post->>Train: Forward passes (Strat deterministic, Lith/Grade stochastic)
+    Post->>Post: apply_hierarchical_gate(), smooth_and_clean(), upsample_volume(), condition_boreholes()
+    Post-->>Entry: Conditioned core & 2x 3D volumes, entropy, unconf_z
+    Entry->>Disk: np.savez_compressed(voxel_model_3d_v3.npz)
+
+    Entry->>Viz: plot_cross_sections(), build_interactive_3d_*(), generate_compliance_report()
+    Viz->>Disk: Write PNGs, HTML viewers, infill CSV, 7-rule compliance CSV
+    Entry-->>User: Print timing summary & compliance table

@@ -82,3 +82,64 @@ def test_fimiston_config_exists():
     cfg = load_config(str(PROJECT_ROOT / "configs" / "fimiston_config.yaml"))
     assert cfg["study_mode"] == "FIMISTON"
     assert cfg["data"]["sheet_name"] == "MasterSheet"
+
+
+def test_fimiston_modelling_workbook_and_config():
+    cfg = load_config(str(PROJECT_ROOT / "configs" / "fimiston_modelling_config.yaml"))
+    assert cfg["study_mode"] == "FIMISTON"
+    assert cfg["data"]["excel_filename"] == "Fimiston_mastersheet_for_modelling.xlsx"
+
+    df, area_label = load_fimiston_data(
+        PROJECT_ROOT / "data",
+        filename=cfg["data"]["excel_filename"],
+        sheet_name=cfg["data"]["sheet_name"],
+        group_lithologies=cfg["data"]["group_lithologies"],
+    )
+    assert "Fimiston" in area_label
+    assert len(df) == 3651
+    assert df["Hole_ID"].nunique() == 42
+    # All 19 raw lithologies should map cleanly to the 7 grouped units (no "Other")
+    assert "Other" not in set(df["Rock type"].unique())
+    assert df["Rock type"].nunique() == 7
+    assert df["Alteration"].nunique() == 5
+    assert (df["Au_mean_ppm"] >= 0.0).all()
+    assert (df["Interval_Length_m"] > 0.0).all()
+
+
+def test_fimiston_host_lithologies_veins_and_geo_grade_context():
+    cfg = load_config(str(PROJECT_ROOT / "configs" / "fimiston_modelling_config.yaml"))
+    data_cfg = cfg["data"]
+    assert cfg["training"]["ore_cutoff_ppm"] == 2.0
+
+    df, _ = load_fimiston_data(
+        PROJECT_ROOT / "data",
+        filename=data_cfg["excel_filename"],
+        sheet_name=data_cfg["sheet_name"],
+        group_lithologies=True,
+        remove_shear_from_lithology=True,
+        separate_felsic_volcano_sed=True,
+    )
+    rocks = set(df["Rock type"].unique())
+    assert "Shear / Vein Zone" not in rocks
+    assert "Felsic volcanic rock" in rocks
+    assert "Volcano-sedimentary rock" in rocks
+    assert "Andesite" in rocks
+    assert len(rocks) == 8
+
+    comp = desurvey_fimiston_and_composite(df, step_m=2.0)
+    assert "Vein_occurrence" in comp.columns
+    assert "Vein_type" in comp.columns
+    assert set(comp["Vein_type"].unique()) == {0, 1, 2, 3}
+
+    xyz_n = np.random.randn(20, 3).astype(np.float32)
+    y_lith = np.random.randint(0, 8, size=20)
+    y_au = np.random.uniform(0.01, 4.0, size=20).astype(np.float32)
+    y_alt = np.random.randint(0, 5, size=20)
+    y_vt = np.random.randint(0, 4, size=20)
+    sh = np.random.uniform(0.0, 3.0, size=20).astype(np.float32)
+    tok, idw = build_grade_knn_context(
+        xyz_n, xyz_n, y_lith, y_au, k=6, num_lith_classes=8, aniso_z=2.5,
+        ore_cutoff_ppm=2.0, ref_alt=y_alt, ref_vein_type=y_vt, ref_shear=sh,
+    )
+    assert tok.shape == (20, 6, 6 + 8 + 12)
+    assert idw.shape == (20,)

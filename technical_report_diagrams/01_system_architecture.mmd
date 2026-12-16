@@ -1,0 +1,53 @@
+flowchart TD
+    subgraph CLI["Layer 1: CLI Entrypoints & Orchestration"]
+        M1["main.py (Paterson Pipeline)"]
+        M2["scripts/run_fimiston_pipeline.py"]
+        M3["work_fimiston_modelling/run_pipeline.ps1"]
+        M4["Validation / 2ppm / SHAP / Export Scripts"]
+        CFG["src/config.py + configs/*.yaml (7 Profiles)"]
+    end
+
+    subgraph DATA["Layer 2: Data Ingestion & Feature Engineering (src/data/)"]
+        D1["loader.py (Paterson Clean, TPS-RBF Topo, 5m Desurvey)"]
+        D2["fimiston_loader.py (Harmonize 7/8 Units, 2m Cumul. Desurvey, GGGD053B)"]
+        D3["labels.py (Rare Collapse, Cover/Base Masks, Palettes)"]
+        D4["features.py (4D CoordinateEncoder, Aniso cKDTree k-NN, GroupKFold)"]
+    end
+
+    subgraph MODEL["Layer 3: Neural Models & Training (src/models/, src/training/)"]
+        N1["GeoResAttnCapsNetPlus (Stage 1 Strat & Stage 2A Lith)"]
+        N2["apply_hierarchical_gate (Rule 1 Superposition)"]
+        N3["GeoGradeResAttnNet (Stage 2B Log-Au + Ore Prob)"]
+        N4["GeoHighGradeNet (Dedicated >=2.0 ppm Focal Classifier)"]
+        T1["trainer.py / cross_validation.py / validation_suite.py"]
+    end
+
+    subgraph POST["Layer 4: 3D Post-Processing & Visualisation"]
+        P1["volume.py (Grid, Masks, MC-Dropout, Smooth, CC, Upsample, Lock)"]
+        V1["cross_sections.py & interactive_3d.py (PNG + Plotly HTML)"]
+        V2["compliance.py (7-Rule Audit + Top-10 Infill Targets)"]
+        V3["Sections/Tonnage, CAD Meshes (.obj/.stl/.ply), Studio & Heatmap"]
+    end
+
+    subgraph STORE["Layer 5: File-Based Persistence"]
+        S1[("data/*.xlsx & hole_level_table.csv")]
+        S2[("Checkpoints: *.pt")]
+        S3[("3D Voxel Grids: voxel_model_3d_v3.npz")]
+        S4[("CSV/JSON Audits, PNGs, HTML Viewers, CAD Meshes")]
+    end
+
+    CFG --> M1 & M2 & M4
+    M3 --> M2 & M4
+    S1 --> D1 & D2
+    M1 --> D1
+    M2 --> D2
+    D1 & D2 --> D3 --> D4
+    D4 --> T1
+    T1 --> N1 & N3 & N4
+    N1 --> N2
+    N1 & N3 & N4 --> S2
+    S2 --> P1
+    N2 --> P1
+    P1 --> S3
+    S3 --> V1 & V2 & V3
+    V1 & V2 & V3 --> S4

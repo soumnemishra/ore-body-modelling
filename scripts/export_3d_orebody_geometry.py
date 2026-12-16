@@ -41,6 +41,8 @@ from src.config import load_config
 from src.data.fimiston_loader import (
     FIMISTON_COLOR_MAP,
     FIMISTON_SG_MAP,
+    STRUCTURAL_VEIN_LITHOLOGIES,
+    VEIN_TYPE_NAMES,
     desurvey_fimiston_and_composite,
     load_fimiston_data,
 )
@@ -179,6 +181,9 @@ def compute_model_lithology_gold_table(
 
         p_ore_given_lith = oton_c / max(ton_c, 1e-9) if ton_c > 0 else 0.0
         p_hi_given_lith = oton10_c / max(ton_c, 1e-9) if ton_c > 0 else 0.0
+        om20 = m & (au_vol >= 2.0)
+        oton20_c = float(ton_vol[om20].sum())
+        p_20_given_lith = oton20_c / max(ton_c, 1e-9) if ton_c > 0 else 0.0
         p_lith_given_ore_ton = oton_c / max(tot_ore_ton, 1e-9)
         p_lith_given_ore_met = omet_c / max(tot_ore_met, 1e-9)
 
@@ -195,6 +200,7 @@ def compute_model_lithology_gold_table(
             "Ore_ge_0.5ppm_Au_koz": round(omet_c / (TROY_OZ_G * 1e3), 2),
             "P_Ore_ge_0.5_given_Lith_Pct": round(100.0 * p_ore_given_lith, 2),
             "P_Ore_ge_1.0_given_Lith_Pct": round(100.0 * p_hi_given_lith, 2),
+            "P_Ore_ge_2.0_given_Lith_Pct": round(100.0 * p_20_given_lith, 2),
             "Enrichment_Lift_vs_Avg": round(p_ore_given_lith / max(base_p_ore, 1e-9), 2),
             "Grade_Ratio_vs_Avg": round(mean_au / max(base_mean_au, 1e-9), 2),
             "P_Lith_given_Ore_Ton_Pct": round(100.0 * p_lith_given_ore_ton, 2),
@@ -261,7 +267,7 @@ def plot_lithology_gold_association(
     # (A) Mean Au Concentration (g/t): Drillhole vs 3-D Model
     ax = axes[0, 0]
     merged = model_df.merge(
-        dh_grp_df[["Rock type", "Mean_Au_ppm", "P_Au_ge_0.5_Pct", "Enrichment_Lift_vs_Avg", "Share_of_Drilled_Metal_Pct"]],
+        dh_grp_df[["Rock type", "Mean_Au_ppm", "P_Au_ge_0.5_Pct", "P_Au_ge_2.0_Pct", "Enrichment_Lift_vs_Avg", "Share_of_Drilled_Metal_Pct"]],
         left_on="Rock_Type", right_on="Rock type", suffixes=("_Model", "_Drillhole"),
     ).sort_values("Mean_Au_ppm_Model", ascending=True)
     y = np.arange(len(merged))
@@ -279,21 +285,21 @@ def plot_lithology_gold_association(
     ax.legend(loc="lower right", fontsize=8.8)
     ax.grid(axis="x", alpha=0.3)
 
-    # (B) Mineralization Probability P(Au >= 0.5 g/t | Lithology) & Enrichment Lift
+    # (B) Mineralization Probability P(Au >= 2.0 g/t | Lithology) & Hit Rate
     ax = axes[0, 1]
-    m_sort = merged.sort_values("P_Ore_ge_0.5_given_Lith_Pct", ascending=True)
+    m_sort = merged.sort_values("P_Ore_ge_2.0_given_Lith_Pct", ascending=True)
     y2 = np.arange(len(m_sort))
-    ax.barh(y2 - h / 2, m_sort["P_Ore_ge_0.5_given_Lith_Pct"], height=h, color="#d62828", edgecolor="black", lw=0.5, label="3-D Model P(Au>=0.5 | Lith) %")
-    ax.barh(y2 + h / 2, m_sort["P_Au_ge_0.5_Pct"], height=h, color="#f59e0b", edgecolor="black", lw=0.5, label="Drillhole P(Au>=0.5 | Lith) %")
+    ax.barh(y2 - h / 2, m_sort["P_Ore_ge_2.0_given_Lith_Pct"], height=h, color="#d62828", edgecolor="black", lw=0.5, label="3-D Model P(Au>=2.0 | Lith) %")
+    ax.barh(y2 + h / 2, m_sort["P_Au_ge_2.0_Pct"], height=h, color="#f59e0b", edgecolor="black", lw=0.5, label="Drillhole P(Au>=2.0 | Lith) %")
     for i, (_, r) in enumerate(m_sort.iterrows()):
-        ax.text(max(r["P_Ore_ge_0.5_given_Lith_Pct"], r["P_Au_ge_0.5_Pct"]) + 0.4, i,
-                f"3D Lift: {r['Enrichment_Lift_vs_Avg_Model']:.2f}x | DH Lift: {r['Enrichment_Lift_vs_Avg_Drillhole']:.2f}x", va="center", fontsize=8.2)
+        ax.text(max(r["P_Ore_ge_2.0_given_Lith_Pct"], r["P_Au_ge_2.0_Pct"]) + 0.15, i,
+                f"3D: {r['P_Ore_ge_2.0_given_Lith_Pct']:.2f}% | DH: {r['P_Au_ge_2.0_Pct']:.2f}%", va="center", fontsize=8.2)
     ax.set_yticks(y2)
     ax.set_yticklabels(m_sort["Rock_Type"])
-    ax.set_xlim(0, max(m_sort["P_Ore_ge_0.5_given_Lith_Pct"].max(), m_sort["P_Au_ge_0.5_Pct"].max()) * 1.52)
-    ax.set_xlabel("Probability of Mineralized Ore >= 0.5 g/t Au (%)")
-    ax.set_title("(B) Probable Ore-Hosting Lithologies: Hit Rate & Enrichment Lift", fontweight="bold")
-    ax.legend(loc="upper right", fontsize=8.8)
+    ax.set_xlim(0, max(m_sort["P_Ore_ge_2.0_given_Lith_Pct"].max(), m_sort["P_Au_ge_2.0_Pct"].max(), 1.0) * 1.52)
+    ax.set_xlabel("Probability of Prospect Ore >= 2.0 g/t Au (%)")
+    ax.set_title("(B) Probable Ore-Hosting Lithologies: >= 2.0 g/t Hit Rate", fontweight="bold")
+    ax.legend(loc="lower right", fontsize=8.8)
     ax.grid(axis="x", alpha=0.3)
 
     # (C) Share of Total Ore Gold Endowment P(Lithology | Ore >= 0.5 g/t)
@@ -313,21 +319,21 @@ def plot_lithology_gold_association(
     ax.set_title("(C) Total Gold Endowment Share by Host Lithology P(Lith | Ore)", fontweight="bold")
     ax.grid(axis="x", alpha=0.3)
 
-    # (D) Raw 19-Lithology Drillhole Ranking (Top 12 by Mean Au / Enrichment)
+    # (D) Raw Lithologies Ranking (ALL raw lithologies — not clipped to top 5/12!)
     ax = axes[1, 1]
-    top_raw = dh_raw_df.sort_values("Mean_Au_ppm", ascending=False).head(12).iloc[::-1]
+    top_raw = dh_raw_df.sort_values("Mean_Au_ppm", ascending=False).iloc[::-1]
     y4 = np.arange(len(top_raw))
     colors_raw = ["#b83b5e" if x >= 1.5 else ("#d97736" if x >= 1.0 else "#64748b") for x in top_raw["Enrichment_Lift_vs_Avg"]]
     ax.barh(y4, top_raw["Mean_Au_ppm"], color=colors_raw, edgecolor="black", lw=0.5)
     for i, (_, r) in enumerate(top_raw.iterrows()):
         ax.text(r["Mean_Au_ppm"] + 0.015, i,
-                f"{r['Mean_Au_ppm']:.3f} g/t | Hit>=0.5: {r['P_Au_ge_0.5_Pct']:.1f}% ({r['Enrichment_Lift_vs_Avg']:.1f}x) | Metal: {r['Share_of_Drilled_Metal_Pct']:.1f}%",
-                va="center", fontsize=7.9)
+                f"{r['Mean_Au_ppm']:.3f} g/t | >=2ppm: {r['P_Au_ge_2.0_Pct']:.1f}% | Metal: {r['Share_of_Drilled_Metal_Pct']:.1f}%",
+                va="center", fontsize=7.2)
     ax.set_yticks(y4)
-    ax.set_yticklabels(top_raw["Raw_Lithology"], fontsize=8.8)
-    ax.set_xlim(0, top_raw["Mean_Au_ppm"].max() * 1.75)
+    ax.set_yticklabels(top_raw["Raw_Lithology"], fontsize=7.8)
+    ax.set_xlim(0, top_raw["Mean_Au_ppm"].max() * 1.80)
     ax.set_xlabel("Drillhole Length-Weighted Mean Au (g/t)")
-    ax.set_title("(D) Detailed 19 Raw Lithologies — Mean Au & Enrichment (Red >= 1.5x)", fontweight="bold")
+    ax.set_title(f"(D) All {len(top_raw)} Raw Lithologies — Mean Au & >=2.0 ppm Hit Rate", fontweight="bold")
     ax.grid(axis="x", alpha=0.3)
 
     fig.suptitle("Fimiston Gold Deposit: Lithology–Au Concentration & Probable Host Rock Analysis", fontsize=14, fontweight="bold", y=0.98)
@@ -427,17 +433,24 @@ def main():
 
     # 1. Compute Lithology-Gold Association tables (3-D Model + Drillholes)
     data_cfg = cfg.get("data", {})
+    training_cfg = cfg.get("training", {})
+    ore_cutoff = float(training_cfg.get("ore_cutoff_ppm", 2.0))
+    pot_cutoff = float(training_cfg.get("potential_cutoff_ppm", 1.0))
+
     df_raw, _ = load_fimiston_data(
         args.data_dir,
         filename=data_cfg.get("excel_filename"),
         sheet_name=data_cfg.get("sheet_name", "MasterSheet"),
         group_lithologies=data_cfg.get("group_lithologies", True),
+        remove_shear_from_lithology=data_cfg.get("remove_shear_from_lithology", False),
+        separate_felsic_volcano_sed=data_cfg.get("separate_felsic_volcano_sed", False),
     )
     comp_df = desurvey_fimiston_and_composite(df_raw, step_m=data_cfg.get("composite_step_m", 2.0))
 
     model_assoc_df = compute_model_lithology_gold_table(masked_vol, au_vol, gx, gy, gz, class_names)
     dh_grp_df = compute_drillhole_lithology_gold_table(df_raw, "Rock type")
-    dh_raw_df = compute_drillhole_lithology_gold_table(df_raw, "Raw_Lithology")
+    dh_raw_src = df_raw[~df_raw["Raw_Lithology"].isin(STRUCTURAL_VEIN_LITHOLOGIES)] if data_cfg.get("remove_shear_from_lithology", False) else df_raw
+    dh_raw_df = compute_drillhole_lithology_gold_table(dh_raw_src, "Raw_Lithology")
 
     model_assoc_df.to_csv(out_dir / "lithology_gold_association_3d_model.csv", index=False)
     dh_grp_df.to_csv(out_dir / "lithology_gold_association_drillholes_grouped.csv", index=False)
@@ -524,16 +537,18 @@ def main():
     metrics_df = pd.DataFrame(metrics_rows)
     metrics_df.to_csv(out_dir / "orebody_geometry_metrics.csv", index=False)
 
-    # 3. Extract 3-D Host Lithology Solids AND Ore (>=0.5 g/t) Partitioned by Host Lithology
+    # 3. Extract 3-D Host Lithology Solids AND Ore (>= ore_cutoff g/t) Partitioned by Host Lithology
+    # Use low voxel floor (>= 3) so ALL lithologies (including minor units) are shown
     lith_meshes = []
     ore_by_lith_meshes = []
     for c_idx, cname in enumerate(class_names):
         cm = valid & (hi_vol == c_idx)
-        if int(cm.sum()) >= 20:
-            cm_sm = gaussian_filter(cm.astype(np.float32), sigma=0.65)
+        if int(cm.sum()) >= 3:
+            cm_sm = gaussian_filter(cm.astype(np.float32), sigma=0.55)
             pad_c = np.pad(cm_sm, pad_width=1, mode="constant", constant_values=0.0)
             try:
-                v_l, f_l, _, _ = marching_cubes(pad_c, level=0.45, spacing=(dx, dy, dz))
+                iso_l = 0.45 if float(cm_sm.max()) >= 0.50 else float(cm_sm.max()) * 0.65
+                v_l, f_l, _, _ = marching_cubes(pad_c, level=iso_l, spacing=(dx, dy, dz))
                 v_l[:, 0] += hi_gx[0] - dx
                 v_l[:, 1] += hi_gy[0] - dy
                 v_l[:, 2] += hi_gz[0] - dz
@@ -541,20 +556,21 @@ def main():
             except Exception:
                 pass
 
-        # Ore >= 0.5 g/t specifically inside this host lithology
-        om_c = valid & (hi_vol == c_idx) & (hi_au >= 0.5)
-        if int(om_c.sum()) >= 8:
+        # Ore >= ore_cutoff g/t (2.0 ppm) specifically inside this host lithology
+        om_c = valid & (hi_vol == c_idx) & (hi_au >= ore_cutoff)
+        if int(om_c.sum()) >= 3:
             om_sm = gaussian_filter(om_c.astype(np.float32), sigma=0.45)
-            if float(om_sm.max()) >= 0.45:
+            if float(om_sm.max()) >= 0.30:
                 pad_oc = np.pad(om_sm, pad_width=1, mode="constant", constant_values=0.0)
                 try:
-                    v_o, f_o, _, _ = marching_cubes(pad_oc, level=0.45, spacing=(dx, dy, dz))
+                    iso_o = 0.45 if float(om_sm.max()) >= 0.50 else float(om_sm.max()) * 0.65
+                    v_o, f_o, _, _ = marching_cubes(pad_oc, level=iso_o, spacing=(dx, dy, dz))
                     v_o[:, 0] += hi_gx[0] - dx
                     v_o[:, 1] += hi_gy[0] - dy
                     v_o[:, 2] += hi_gz[0] - dz
                     slug_c = _slugify(cname)
-                    write_obj(out_dir / f"fimiston_ore_0.5gpt_in_{slug_c}.obj", v_o, f_o, f"ore_in_{slug_c}")
-                    write_binary_stl(out_dir / f"fimiston_ore_0.5gpt_in_{slug_c}.stl", v_o, f_o, f"ore_in_{slug_c}")
+                    write_obj(out_dir / f"fimiston_ore_{ore_cutoff:g}gpt_in_{slug_c}.obj", v_o, f_o, f"ore_in_{slug_c}")
+                    write_binary_stl(out_dir / f"fimiston_ore_{ore_cutoff:g}gpt_in_{slug_c}.stl", v_o, f_o, f"ore_in_{slug_c}")
 
                     ton_oc = float(ton_vol[om_c].sum()) / 1e6
                     met_oc = float((ton_vol[om_c] * hi_au[om_c]).sum())
@@ -644,14 +660,134 @@ def main():
     alt_assoc_df = pd.DataFrame(alt_assoc_rows)
     alt_assoc_df.to_csv(out_dir / "alteration_gold_association.csv", index=False)
 
-    # 4. Interactive 3-D Au-Assay Orebody Geometry + Distinct Host Lithology + Shear & Alteration Viewer
+    # 3C. Model 3-D Vein Occurrence & Vein-Type (Quartz, Quartz-Carbonate, Carbonate) + Potential/Prospect Au
+    vein_order = [1, 3, 2, 0]
+    vein_colors = {
+        1: "#f43f5e",   # Quartz Veins (bright rose-red)
+        3: "#f59e0b",   # Quartz-Carbonate Veins (amber-gold)
+        2: "#38bdf8",   # Carbonate Veins (cool sky blue)
+        0: "#64748b",   # No Vein
+    }
+    if "hi_vein_type" in z_data:
+        hi_vt = z_data["hi_vein_type"].astype(np.int16)
+    elif "Vein_type" in comp_df.columns:
+        comp_vt = comp_df["Vein_type"].values.astype(np.int64)
+        _, i_vt = alt_tree.query(valid_pts * scale_alt, k=16)
+        # Re-use w_alt weights from the same alt_tree query coordinates
+        vt_probs_v = np.column_stack([(w_alt * (comp_vt[i_vt] == vt)).sum(axis=1) for vt in range(4)])
+        hi_vt = np.full(hi_vol.shape, -1, dtype=np.int16)
+        hi_vt[valid] = vt_probs_v.argmax(axis=1).astype(np.int16)
+    else:
+        hi_vt = np.full(hi_vol.shape, -1, dtype=np.int16)
+
+    vein_assoc_rows = []
+    vein_meshes = []
+    vein_mineralized_meshes = []
+    for vt in vein_order:
+        vname = VEIN_TYPE_NAMES.get(vt, f"Vein_{vt}")
+        vm = valid & (hi_vt == vt)
+        ton_v = float(ton_vol[vm].sum()) / 1e6
+        met_v = float((ton_vol[vm] * hi_au[vm]).sum())
+        mean_au_v = met_v / max(ton_v * 1e6, 1e-9) if ton_v > 0 else 0.0
+        vm_pot = vm & (hi_au >= pot_cutoff) & (hi_au < ore_cutoff)
+        vm_pros = vm & (hi_au >= ore_cutoff)
+        ton_pot = float(ton_vol[vm_pot].sum()) / 1e6
+        ton_pros = float(ton_vol[vm_pros].sum()) / 1e6
+        koz_pros = float((ton_vol[vm_pros] * hi_au[vm_pros]).sum()) / (TROY_OZ_G * 1e3)
+
+        dh_v = df_raw[df_raw["Vein_type"] == vt] if "Vein_type" in df_raw.columns else df_raw.iloc[0:0]
+        dh_len = float(dh_v["Interval_Length_m"].sum()) if len(dh_v) else 0.0
+        dh_mean = float((dh_v["Au_mean_ppm"] * dh_v["Interval_Length_m"]).sum() / max(dh_len, 1e-9)) if dh_len > 0 else 0.0
+        dh_pot = int(((dh_v["Au_mean_ppm"] >= pot_cutoff) & (dh_v["Au_mean_ppm"] < ore_cutoff)).sum()) if len(dh_v) else 0
+        dh_pros = int((dh_v["Au_mean_ppm"] >= ore_cutoff).sum()) if len(dh_v) else 0
+
+        vein_assoc_rows.append({
+            "Vein_Type_Code": vt,
+            "Vein_Type": vname,
+            "Vein_Occurrence": 1 if vt > 0 else 0,
+            "Model_Tonnage_Mt": round(ton_v, 3),
+            "Model_Mean_Au_ppm": round(mean_au_v, 4),
+            "Model_Potential_1to2ppm_Mt": round(ton_pot, 3),
+            "Model_Prospect_ge2ppm_Mt": round(ton_pros, 3),
+            "Model_Prospect_ge2ppm_Au_koz": round(koz_pros, 2),
+            "DH_Intervals": int(len(dh_v)),
+            "DH_Mean_Au_ppm": round(dh_mean, 4),
+            "DH_Potential_Count": dh_pot,
+            "DH_Prospect_Count": dh_pros,
+        })
+
+        if vt in (1, 3) and int(vm.sum()) >= 5:
+            vm_sm = gaussian_filter(vm.astype(np.float32), sigma=0.55)
+            if float(vm_sm.max()) >= 0.30:
+                pad_v = np.pad(vm_sm, pad_width=1, mode="constant", constant_values=0.0)
+                try:
+                    iso_v = 0.45 if float(vm_sm.max()) >= 0.50 else float(vm_sm.max()) * 0.65
+                    vv, fv, _, _ = marching_cubes(pad_v, level=iso_v, spacing=(dx, dy, dz))
+                    vv[:, 0] += hi_gx[0] - dx
+                    vv[:, 1] += hi_gy[0] - dy
+                    vv[:, 2] += hi_gz[0] - dz
+                    vein_meshes.append((vt, vname, vein_colors[vt], vv, fv, ton_v, mean_au_v, dh_pot, dh_pros))
+                except Exception:
+                    pass
+
+        if vt in (1, 3) and int((vm & (hi_au >= pot_cutoff)).sum()) >= 3:
+            vmm = vm & (hi_au >= pot_cutoff)
+            vmm_sm = gaussian_filter(vmm.astype(np.float32), sigma=0.45)
+            if float(vmm_sm.max()) >= 0.25:
+                pad_vm = np.pad(vmm_sm, pad_width=1, mode="constant", constant_values=0.0)
+                try:
+                    iso_vm = 0.42 if float(vmm_sm.max()) >= 0.48 else float(vmm_sm.max()) * 0.62
+                    vvm, fvm, _, _ = marching_cubes(pad_vm, level=iso_vm, spacing=(dx, dy, dz))
+                    vvm[:, 0] += hi_gx[0] - dx
+                    vvm[:, 1] += hi_gy[0] - dy
+                    vvm[:, 2] += hi_gz[0] - dz
+                    vein_mineralized_meshes.append((vt, vname, "#fde047" if vt == 1 else "#fb923c", vvm, fvm, ton_pot + ton_pros, koz_pros))
+                except Exception:
+                    pass
+
+    vein_assoc_df = pd.DataFrame(vein_assoc_rows)
+    vein_assoc_df.to_csv(out_dir / "vein_gold_association.csv", index=False)
+
+    # Plot Vein Occurrence & Quartz / Quartz-Carbonate Potential+Prospect Gold chart
+    fig_v, (ax_v1, ax_v2) = plt.subplots(1, 2, figsize=(15.5, 5.8))
+    v_plot = vein_assoc_df.iloc[::-1]
+    yv = np.arange(len(v_plot))
+    ax_v1.barh(yv - 0.17, v_plot["DH_Potential_Count"], height=0.33, color="#f59e0b", edgecolor="black", lw=0.6, label="Potential (1.0–2.0 ppm Au)")
+    ax_v1.barh(yv + 0.17, v_plot["DH_Prospect_Count"], height=0.33, color="#dc2626", edgecolor="black", lw=0.6, label="Prospect (>= 2.0 ppm Au)")
+    for i, (_, r) in enumerate(v_plot.iterrows()):
+        mx = max(r["DH_Potential_Count"], r["DH_Prospect_Count"])
+        ax_v1.text(mx + 0.8, i, f"Mean: {r['DH_Mean_Au_ppm']:.3f} g/t (n={int(r['DH_Intervals'])})", va="center", fontsize=8.5)
+    ax_v1.set_yticks(yv)
+    ax_v1.set_yticklabels(v_plot["Vein_Type"], fontsize=9.5)
+    ax_v1.set_xlim(0, max(v_plot["DH_Potential_Count"].max(), v_plot["DH_Prospect_Count"].max(), 5) * 1.48)
+    ax_v1.set_xlabel("Drillhole Mineralized Interval Count")
+    ax_v1.set_title("(A) Vein Occurrence vs. Potential (1-2 ppm) & Prospect (>=2 ppm)", fontweight="bold")
+    ax_v1.legend(loc="lower right", fontsize=8.8)
+    ax_v1.grid(axis="x", alpha=0.3)
+
+    v_cols = [vein_colors.get(int(c), "#64748b") for c in v_plot["Vein_Type_Code"]]
+    ax_v2.barh(yv, v_plot["Model_Mean_Au_ppm"], color=v_cols, edgecolor="black", lw=0.6)
+    for i, (_, r) in enumerate(v_plot.iterrows()):
+        ax_v2.text(r["Model_Mean_Au_ppm"] + 0.008, i, f"{r['Model_Mean_Au_ppm']:.3f} g/t | >=2ppm: {r['Model_Prospect_ge2ppm_Au_koz']:,.1f} koz", va="center", fontsize=8.5)
+    ax_v2.set_yticks(yv)
+    ax_v2.set_yticklabels(v_plot["Vein_Type"], fontsize=9.5)
+    ax_v2.set_xlim(0, max(v_plot["Model_Mean_Au_ppm"].max() * 1.55, 0.2))
+    ax_v2.set_xlabel("3-D Modeled Mean Au Grade (g/t)")
+    ax_v2.set_title("(B) 3-D Vein Domains — Mean Au & Prospect (>=2.0 ppm) Gold", fontweight="bold")
+    ax_v2.grid(axis="x", alpha=0.3)
+    fig_v.suptitle("Fimiston Vein Occurrence Analysis: Quartz & Quartz-Carbonate Veins Hosting Potential/Prospect Au", fontsize=13, fontweight="bold")
+    plt.tight_layout(rect=[0, 0, 1, 0.94])
+    fig_v.savefig(out_dir / "vein_gold_association_chart.png", dpi=220, bbox_inches="tight")
+    plt.close(fig_v)
+
+    # 4. Interactive 3-D Au-Assay Orebody Geometry + Distinct Host Lithology + Vein & Alteration Viewer
     if HAS_PLOTLY:
         fig = go.Figure()
         view_groups: Dict[str, List[int]] = {
             "ore_shells": [],
             "lith_solids": [],
             "ore_by_lith": [],
-            "shear_only": [],
+            "vein_solids": [],
             "alt_solids": [],
             "common": [],
         }
@@ -730,6 +866,29 @@ def main():
             ))
             view_groups["alt_solids"].append(len(fig.data) - 1)
 
+        # C3. 3-D Quartz & Quartz-Carbonate Vein Volumes + Mineralized (>=1.0 & >=2.0 ppm) Vein Zones
+        for vt, vname, vcol, vv, fv, ton_v, mean_au_v, dh_pot, dh_pros in vein_meshes:
+            fig.add_trace(go.Mesh3d(
+                x=vv[:, 0], y=vv[:, 1], z=vv[:, 2],
+                i=fv[:, 0], j=fv[:, 1], k=fv[:, 2],
+                name=f"Vein Envelope: {vname} ({ton_v:.1f} Mt | DH Pot={dh_pot}, Pros={dh_pros})",
+                color=vcol, opacity=0.34, flatshading=False,
+                lighting=dict(ambient=0.55, diffuse=0.82, roughness=0.40, specular=0.25),
+                visible=False, showlegend=True,
+            ))
+            view_groups["vein_solids"].append(len(fig.data) - 1)
+
+        for vt, vname, vcol, vvm, fvm, ton_m, koz_m in vein_mineralized_meshes:
+            fig.add_trace(go.Mesh3d(
+                x=vvm[:, 0], y=vvm[:, 1], z=vvm[:, 2],
+                i=fvm[:, 0], j=fvm[:, 1], k=fvm[:, 2],
+                name=f"Au >=1.0 ppm in {vname} ({ton_m:.1f} Mt | >=2ppm: {koz_m:,.1f} koz)",
+                color=vcol, opacity=0.88, flatshading=False,
+                lighting=dict(ambient=0.50, diffuse=0.88, roughness=0.30, specular=0.35),
+                visible=False, showlegend=True,
+            ))
+            view_groups["vein_solids"].append(len(fig.data) - 1)
+
         # D. Common Context: Unconformity + All 42 Borehole Collars, Trajectories & Continuous Au_mean_ppm Assays
         XX2, YY2 = np.meshgrid(gx, gy, indexing="ij")
         fig.add_trace(go.Surface(
@@ -798,39 +957,61 @@ def main():
         ))
         view_groups["common"].append(len(fig.data) - 1)
 
-        # Continuous Au_mean_ppm assay points (no Barren/Potential/Prospect labels)
+        # Distinct drillhole assay groups: Below 2.0 ppm vs Above 2.0 ppm (+ Vein tags!)
         au_vals = comp_df["Au_mean_ppm"].values
-        log_au = np.log10(np.clip(au_vals, 0.005, 50.0))
-        marker_sizes = np.where(au_vals >= 2.0, 5.5, np.where(au_vals >= 0.5, 4.0, 2.2))
-        htext_all = [
-            f"Hole: {h}<br>Au_mean_ppm: {a:.3f} g/t<br>Grouped Rock: {r}<br>Raw Lith: {rl}<br>Alteration: {al}<br>Depth: {d:.1f} m"
-            for h, a, r, rl, al, d in zip(
-                comp_df["Hole_ID"], comp_df["Au_mean_ppm"], comp_df["Rock type"],
-                comp_df["Raw_Lithology"], comp_df["Alteration"], comp_df["Depth_m"],
-            )
+        vdata_vals = comp_df["Vein_data"].values if "Vein_data" in comp_df.columns else np.array(["N/A"] * len(comp_df))
+        vtype_vals = comp_df["Vein_type"].values if "Vein_type" in comp_df.columns else np.zeros(len(comp_df), dtype=int)
+
+        assay_groups = [
+            ("Assays: Below 1.0 g/t (Barren)", au_vals < pot_cutoff, "#38bdf8", 2.0, 0.35),
+            ("Assays: Potential (1.0-2.0 g/t)", (au_vals >= pot_cutoff) & (au_vals < ore_cutoff), "#f59e0b", 4.6, 0.95),
+            ("Assays: Prospect (>= 2.0 g/t)", au_vals >= ore_cutoff, "#ff1e56", 6.4, 1.00),
         ]
-        fig.add_trace(go.Scatter3d(
-            x=comp_df["X"], y=comp_df["Y"], z=comp_df["Z"],
-            mode="markers",
-            name="Drillhole Au Assays (Au_mean_ppm)",
-            marker=dict(
-                size=marker_sizes,
-                color=log_au,
-                colorscale="Turbo",
-                cmin=float(np.log10(0.005)),
-                cmax=float(np.log10(20.0)),
-                colorbar=dict(
-                    title="Au Assay (g/t)",
-                    x=0.01, len=0.45,
-                    tickvals=[np.log10(v) for v in (0.01, 0.1, 0.5, 1.0, 2.0, 5.0, 20.0)],
-                    ticktext=["0.01", "0.1", "0.5", "1.0", "2.0", "5.0", "20+"],
-                ),
-                opacity=0.85,
-            ),
-            text=htext_all, hoverinfo="text",
-            visible=True, showlegend=True,
-        ))
-        view_groups["common"].append(len(fig.data) - 1)
+        for ag_name, ag_mask, ag_col, ag_sz, ag_op in assay_groups:
+            sub_a = comp_df[ag_mask]
+            if len(sub_a) == 0:
+                continue
+            htext_a = [
+                f"Hole: {h}<br>Au: {a:.3f} g/t<br>Host Lith: {r}<br>Raw: {rl}<br>Vein: {vd}<br>Alteration: {al}<br>Depth: {d:.1f} m"
+                for h, a, r, rl, vd, al, d in zip(
+                    sub_a["Hole_ID"], sub_a["Au_mean_ppm"], sub_a["Rock type"],
+                    sub_a["Raw_Lithology"], vdata_vals[ag_mask], sub_a["Alteration"], sub_a["Depth_m"],
+                )
+            ]
+            fig.add_trace(go.Scatter3d(
+                x=sub_a["X"], y=sub_a["Y"], z=sub_a["Z"],
+                mode="markers",
+                name=f"{ag_name} ({len(sub_a)})",
+                marker=dict(size=ag_sz, color=ag_col, opacity=ag_op),
+                text=htext_a, hoverinfo="text",
+                visible=True, showlegend=True,
+            ))
+            view_groups["common"].append(len(fig.data) - 1)
+
+        # Dedicated Quartz & Quartz-Carbonate Vein-hosted Potential + Prospect traces
+        for vt_id, vt_lbl, vt_col in [
+            (1, "Quartz Veins (Potential/Prospect >=1.0 g/t)", "#fde047"),
+            (3, "Quartz-Carbonate Veins (Potential/Prospect >=1.0 g/t)", "#fb923c"),
+        ]:
+            vm_dh = (vtype_vals == vt_id) & (au_vals >= pot_cutoff)
+            sub_v = comp_df[vm_dh]
+            if len(sub_v) > 0:
+                htext_v = [
+                    f"<b>{vt_lbl}</b><br>Hole: {h}<br>Au: {a:.3f} g/t ({gz})<br>Host Lith: {r}<br>Alt: {al}<br>Depth: {d:.1f} m"
+                    for h, a, gz, r, al, d in zip(
+                        sub_v["Hole_ID"], sub_v["Au_mean_ppm"], sub_v["Gold_Zone"],
+                        sub_v["Rock type"], sub_v["Alteration"], sub_v["Depth_m"],
+                    )
+                ]
+                fig.add_trace(go.Scatter3d(
+                    x=sub_v["X"], y=sub_v["Y"], z=sub_v["Z"],
+                    mode="markers",
+                    name=f"DH: {vt_lbl} ({len(sub_v)})",
+                    marker=dict(size=6.0, color=vt_col, symbol="diamond", line=dict(color="#111827", width=1.0), opacity=1.0),
+                    text=htext_v, hoverinfo="text",
+                    visible=False, showlegend=True,
+                ))
+                view_groups["vein_solids"].append(len(fig.data) - 1)
 
         # Interactive View Mode Switcher
         n_tr = len(fig.data)
@@ -840,7 +1021,7 @@ def main():
             show_ore_by_lith: bool,
             only_hi_grade: bool = False,
             show_surface: bool = True,
-            show_shear_only: bool = False,
+            show_veins: bool = False,
             show_alt: bool = False,
         ):
             v = [False] * n_tr
@@ -860,8 +1041,8 @@ def main():
             if show_ore_by_lith:
                 for tr_i in view_groups["ore_by_lith"]:
                     v[tr_i] = True
-            if show_shear_only:
-                for tr_i in view_groups["shear_only"]:
+            if show_veins:
+                for tr_i in view_groups["vein_solids"]:
                     v[tr_i] = True
             if show_alt:
                 for tr_i in view_groups["alt_solids"]:
@@ -869,18 +1050,18 @@ def main():
             return v
 
         buttons = [
-            dict(label="1. Au Assay Orebody Shells + Distinct Host Lithology", method="update",
+            dict(label=f"1. Orebody Shells + All {len(class_names)} Host Lithologies", method="update",
                  args=[{"visible": _vis(True, True, False, False, True)}]),
-            dict(label="2. Au >= 0.5 g/t Orebody Colored by Host Lithology", method="update",
+            dict(label=f"2. Au >= {ore_cutoff:g} g/t Orebody by Host Lithology", method="update",
                  args=[{"visible": _vis(False, False, True, False, True)}]),
             dict(label="3. Au Assay Orebody Shells Only (0.3 / 0.5 / 1.0 / 2.0 g/t)", method="update",
                  args=[{"visible": _vis(True, False, False, False, True)}]),
-            dict(label="4. Host Lithology Solids + High-Grade Au (>= 1.0 g/t)", method="update",
+            dict(label=f"4. All {len(class_names)} Lithologies + High-Grade Au (>= 1.0 / 2.0 g/t)", method="update",
                  args=[{"visible": _vis(True, True, False, True, True)}]),
-            dict(label="5. All 42 Drillholes Only (Continuous Au Assays)", method="update",
+            dict(label="5. All 42 Drillholes (<2.0 vs >=2.0 ppm Au)", method="update",
                  args=[{"visible": _vis(False, False, False, False, False)}]),
-            dict(label="6. Shear / Vein Zone Only + Au Assay Values", method="update",
-                 args=[{"visible": _vis(False, False, False, False, True, show_shear_only=True)}]),
+            dict(label="6. Quartz & Quartz-Carbonate Veins + Potential/Prospect Au", method="update",
+                 args=[{"visible": _vis(False, False, False, False, True, show_veins=True)}]),
             dict(label="7. Alteration Zones + Au Assay Values", method="update",
                  args=[{"visible": _vis(False, False, False, False, True, show_alt=True)}]),
         ]
@@ -904,17 +1085,21 @@ def main():
         ]
 
         fig.update_layout(
-            title="Fimiston 3D Orebody Geometry (Au Mean Assay) & High-Contrast Host Lithology",
+            title=dict(
+                text="Fimiston 3D Orebody Geometry (Au Mean Assay) & High-Contrast Host Lithology",
+                x=0.5, y=0.98, xanchor="center", yanchor="top", yref="container",
+                font=dict(size=15),
+            ),
             updatemenus=[
                 dict(
                     buttons=buttons, direction="down", showactive=True,
-                    x=0.01, y=1.08, xanchor="left", yanchor="top",
-                    bgcolor="rgba(255,255,255,0.92)",
+                    x=0.01, y=1.045, xanchor="left", yanchor="top",
+                    bgcolor="rgba(255,255,255,0.95)", font=dict(color="#0f172a", size=11),
                 ),
                 dict(
                     buttons=cam_buttons, direction="down", showactive=True,
-                    x=0.42, y=1.08, xanchor="left", yanchor="top",
-                    bgcolor="rgba(240,249,255,0.94)",
+                    x=0.42, y=1.045, xanchor="left", yanchor="top",
+                    bgcolor="rgba(224,242,254,0.95)", font=dict(color="#0f172a", size=11),
                 ),
             ],
             scene=dict(
@@ -926,7 +1111,7 @@ def main():
             ),
             legend=dict(itemsizing="constant", x=0.66, y=0.98, font=dict(size=10.5)),
             height=870,
-            margin=dict(t=95, b=20, l=20, r=20),
+            margin=dict(t=120, b=20, l=20, r=20),
         )
         html_path = out_dir / "interactive_3d_orebody_geometry.html"
         fig.write_html(str(html_path))
@@ -949,6 +1134,8 @@ def main():
     ]].to_string(index=False))
     print("\n=== ALTERATION ZONES – GOLD ASSOCIATION ===")
     print(alt_assoc_df.to_string(index=False))
+    print("\n=== VEIN OCCURRENCE & VEIN TYPE – POTENTIAL (1-2 ppm) & PROSPECT (>=2 ppm) ===")
+    print(vein_assoc_df.to_string(index=False))
 
 
 if __name__ == "__main__":
