@@ -12,8 +12,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MD_PATH = PROJECT_ROOT / "docs" / "3D_Model_Validation_CrossCheck_Report.md"
 HTML_PATH = PROJECT_ROOT / "docs" / "3D_Model_Validation_CrossCheck_Report.html"
 PDF_PATH = PROJECT_ROOT / "docs" / "3D_Model_Validation_CrossCheck_Report.pdf"
-FIG1 = (PROJECT_ROOT / "outputs_validation" / "01_blind_hole_3d_validation_slices.png").resolve().as_uri()
-FIG2 = (PROJECT_ROOT / "outputs_validation" / "02_benchmark_and_uncertainty_calibration.png").resolve().as_uri()
+FIG1 = (PROJECT_ROOT / "outputs" / "paterson" / "validation" / "01_blind_hole_3d_validation_slices.png").resolve().as_uri()
+FIG2 = (PROJECT_ROOT / "outputs" / "paterson" / "validation" / "02_benchmark_and_uncertainty_calibration.png").resolve().as_uri()
 CHROME_EXE = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 
 # Reuse clean inline/block formatter from export_study_notes_pdf

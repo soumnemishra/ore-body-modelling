@@ -1,0 +1,5 @@
+Fold,Blind_Composites,Blind_2ppm_Hits,Supported_3D_Voxels,Optimal_Th,ROC_AUC,PR_AUC,Top10_Capture_Pct,Top10_Lift
+1,2449,50,39,0.1,0.6564,0.0382,16.0,1.6
+2,618,17,522,0.25,0.4937,0.0274,0.0,0.0
+3,434,1,0,0.475,0.0231,0.0024,0.0,0.0
+4,351,6,306,0.15,0.6087,0.0267,0.0,0.0

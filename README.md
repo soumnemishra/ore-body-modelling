@@ -46,59 +46,64 @@ The pipeline uses a **two-stage hierarchical deep learning + geostatistical post
 
 ```text
 ore-body-mdoelling/
-├── main.py                                  # Primary end-to-end pipeline entry point (Stages 0–4)
+├── main.py                                  # Paterson Province pipeline entry point (Stages 0–4)
 ├── requirements.txt                         # Python dependencies
-├── CODEBASE_INTELLIGENCE.md                 # Comprehensive architecture, trace & learning report
-├── configs/
-│   ├── default_config.yaml                  # Canonical MT_SEARS config (grid [64,64,40], 24-class palette)
+├── README.md                                # Project overview, structure & usage guide
+├── configs/                                 # YAML modeling profiles (Paterson & Fimiston v1/v2)
+│   ├── default_config.yaml                  # Canonical MT_SEARS config (grid [64,64,40])
 │   ├── fast_cpu_config.yaml                 # Fast CPU MT_SEARS profile (grid [48,48,32])
-│   ├── fimiston_config.yaml                 # Fimiston 3D lithology + Au grade profile (grid [80,64,72])
-│   ├── full_province_cpu_config.yaml        # CPU-scaled FULL_PROVINCE profile (3 folds, 6000m support)
+│   ├── fimiston_config.yaml                 # Fimiston v1 7-class + 0.5 ppm profile
+│   ├── fimiston_modelling_config.yaml       # Fimiston v2 8-class host + veins + 2.0 ppm profile
+│   ├── full_province_cpu_config.yaml        # CPU-scaled FULL_PROVINCE profile (3 folds)
 │   ├── grouped_mt_sears_config.yaml         # MT_SEARS using aligned 20-class grouped ROCK_TYPE
 │   └── grouped_full_province_config.yaml    # FULL_PROVINCE using aligned 20-class grouped ROCK_TYPE
-├── data/
+├── data/                                    # Source borehole Excel mastersheets & collar tables
+│   ├── Fimiston_mastersheet_for_modelling.xlsx
 │   ├── Fimiston_mastersheet_with_Dip_Azimuth_None_Lat_Long_new data.xlsx
 │   ├── Mastersheet_Paterson_geology_azimuth_filled.xlsx
 │   ├── Mastersheet_Paterson_geology_azimuth_filled_2.xlsx
 │   ├── Mastersheet_Paterson_geology_grouped_aligned.xlsx
 │   └── hole_level_table.csv
-├── src/
+├── src/                                     # Core Python/PyTorch modeling library
 │   ├── config.py                            # YAML config loader with deep-merged defaults
-│   ├── data/
-│   │   ├── loader.py                        # Cleaning, strat-alignment check, TPS-RBF topo, 5m desurveying
-│   │   ├── fimiston_loader.py               # Fimiston MasterSheet loader, 7-class grouping & cumulative 3D desurveying
-│   │   ├── labels.py                        # Rare-class collapsing ("Other"), domain masks, colormaps
-│   │   └── features.py                      # 4D CoordinateEncoder, anisotropic cKDTree k-NN, GroupKFold
-│   ├── models/
-│   │   ├── capsnet.py                       # GeoResAttnCapsNetPlus, DigitCapsLayer, FocalMarginHybridLoss
-│   │   ├── gating.py                        # Hierarchical Cover/Basement probability gating
-│   │   └── grade_net.py                     # GeoGradeResAttnNet for 3D Au grade (log10 ppm) & ore probability
-│   ├── training/
-│   │   ├── trainer.py                       # GeoDataset, class weights, AdamW training & fine-tuning
-│   │   ├── cross_validation.py              # Hole-grouped hierarchical cross-validation
-│   │   └── validation_suite.py              # Blind-hole holdout, classical baselines, calibration, strat audit
-│   ├── postprocessing/
-│   │   └── volume.py                        # Grid, masks, MC-Dropout, smoothing, upsampling, conditioning
-│   └── visualization/
-│       ├── cross_sections.py                # 4-panel E–W, N–S, Plan & Uncertainty PNG figure
-│       ├── interactive_3d.py                # Plotly 3D Marching-Cubes & fence HTML + Matplotlib 3D fence
-│       └── compliance.py                    # 7-rule compliance CSV & infill drill target ranking
-├── scripts/
-│   ├── run_fimiston_pipeline.py             # Fresh 3D Fimiston training (Strat + Lithology + Au Grade) -> outputs_fimiston/
-│   ├── generate_fimiston_sections_tonnage.py# Horizontal/vertical sections, grade–tonnage curves & 3D HTML explorer
-│   ├── export_3d_orebody_geometry.py        # 3D Marching-Cubes .obj/.stl/.ply orebody meshes, Shear & Alteration views
-│   ├── generate_sections_and_tonnage.py     # Horizontal/vertical lithology sections & tonnage for Paterson NPZ models
-│   ├── build_aligned_grouped_dataset.py     # Generates Mastersheet_Paterson_geology_grouped_aligned.xlsx
-│   ├── run_validation_crosscheck.py         # Runs strict 20% blind-hole cross-check & baseline benchmarks
-│   ├── export_study_notes_pdf.py            # Exports study notes Markdown -> HTML -> PDF
-│   └── export_validation_report_pdf.py      # Exports validation report Markdown -> HTML -> PDF
-├── tests/
-│   ├── test_pipeline.py                     # Pytest unit tests on synthetic 12-hole borehole data
-│   └── test_fimiston.py                     # Pytest unit tests for Fimiston desurveying, daughter hole & grade net
-├── docs/                                    # Study notes & blind-hole validation reports (MD/HTML/PDF)
+│   ├── data/                                # Loaders, desurveying, labels, 4D coords & k-NN tokens
+│   ├── models/                              # GeoResAttnCapsNetPlus, Gating, GeoGradeResAttnNet, GeoHighGradeNet
+│   ├── training/                            # Trainer, hole-grouped/segment CV, blind validation suite
+│   ├── postprocessing/                      # Grid, masks, MC-Dropout, smoothing, upsampling, conditioning
+│   └── visualization/                       # Cross-sections, interactive 3D HTML & 7-rule compliance
+├── scripts/                                 # Fimiston pipeline, 2ppm classifier, SHAP, validation, tonnage & CAD scripts
+├── tests/                                   # Automated pytest unit test suite (12 tests)
 ├── ipynb/                                   # Reference & exploratory Jupyter notebooks
-├── outputs/                                 # Paterson Province default outputs & sections_tonnage/
-└── outputs_fimiston/                        # Fimiston 3D models, sections_tonnage/ & orebody_geometry/
+├── docs/                                    # Study notes & blind-hole validation reports (MD/HTML/PDF)
+├── reports/                                 # Project technical reports, codebase audits & report diagrams
+│   ├── PROJECT_TECHNICAL_REPORT.{md,docx,pdf}
+│   ├── COMPLETE_ORE_BODY_MODELLING_TECHNICAL_REPORT.md
+│   ├── CODEBASE_INTELLIGENCE.md
+│   ├── CODEBASE_FILE_REFERENCE.md
+│   ├── SCIENTIFIC_AUDIT_AND_OPEN_QUESTIONS.md
+│   ├── 3d-modelling.pdf
+│   └── technical_report_diagrams/
+├── outputs/                                 # Unified Paterson & Fimiston v1 model outputs
+│   ├── paterson/
+│   │   ├── mt_sears/                        # Raw Mt Sears 3D model & sections_tonnage/
+│   │   ├── grouped_mt_sears/                # Grouped 20-class Mt Sears 3D model
+│   │   ├── full_province/                   # Full Paterson Province regional 3D model
+│   │   └── validation/                      # Strict 20% blind-hole holdout benchmarks
+│   └── fimiston_v1/
+│       ├── model/                           # Fimiston v1 7-class + 0.5 ppm model, sections & CAD geometry
+│       ├── highgrade_2ppm/                  # Dedicated 2.0 ppm GeoHighGradeNet benchmark & exclusive associations
+│       ├── shap/                            # Exact Coalition Shapley (GeoHighGradeNet + v1 GradeNet) & 18-feat KernelSHAP
+│       └── validation/                      # 4-fold stratified blind-hole lithology & 0.5 ppm grade benchmarks
+└── work_fimiston_modelling/                 # Production Fimiston v2 workspace (8 pure hosts + veins + 2.0 ppm)
+    ├── README.md                            # Fimiston v2 workspace guide
+    ├── run_pipeline.ps1                     # End-to-end PowerShell pipeline runner
+    ├── reports/                             # Final modelling, research methodology & mineralization classification reports
+    │   ├── FINAL_FIMISTON_MODELLING_REPORT.{md,docx}
+    │   ├── RESEARCH_METHODOLOGY_REPORT.{md,docx}
+    │   ├── MINERALIZATION_CLASSIFICATION_REPORT.{md,docx}
+    │   └── figures/                         # Multi-model benchmark & SHAP synthesis charts
+    ├── outputs/                             # v2 CV metrics, compliance audit, sections_tonnage/ & orebody_geometry/
+    └── shap/                                # v2 512-coalition Exact Shapley, 24-feat KernelSHAP & Uncertainty SHAP
 ```
 
 ---

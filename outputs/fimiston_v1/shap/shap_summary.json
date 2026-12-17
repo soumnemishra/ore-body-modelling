@@ -1,0 +1,14 @@
+{
+  "query_samples_neural": 70,
+  "background_samples_neural": 12,
+  "explain_samples_geology": 240,
+  "base_value_2ppm_prob": 0.1844,
+  "base_value_log10_au": -0.6628,
+  "max_efficiency_error_hg": 1.6e-07,
+  "max_efficiency_error_au": 3.6e-07,
+  "top_driver_2ppm_neural": "Neighbor Au Grade & Halo",
+  "top_driver_au_neural": "Neighbor Au Grade & Halo",
+  "top_driver_pure_geology": "Alt: Pyrite zone",
+  "elapsed_min": 0.91,
+  "interpretation_caveat": "SHAP explains predictive model behavior and feature attributions; it does not independently prove causal hydrothermal mineralization mechanisms."
+}

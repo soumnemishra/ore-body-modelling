@@ -1,0 +1,8 @@
+Feature_Group,Mean_Abs_SHAP,Share_Pct,Mean_SHAP_HighGrade,Mean_SHAP_Background
+Neighbor Au Grade & Halo,0.80816,58.59,0.78504,-0.39341
+Easting (X),0.13592,9.85,0.13516,0.05626
+Elevation (Z),0.12451,9.03,0.12353,0.03291
+Northing (Y),0.09679,7.02,0.10112,0.04923
+Depth Below Surface,0.09074,6.58,0.09276,0.04217
+3D Neighbor Geometry,0.07139,5.18,-0.0409,-0.07462
+Neighbor Lithology,0.05173,3.75,-0.01376,0.05174

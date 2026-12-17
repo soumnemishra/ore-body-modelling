@@ -341,7 +341,7 @@ def build_interactive_3d_heatmap(
 def main():
     parser = argparse.ArgumentParser(description="Build interactive 3D volumetric orebody heatmap HTML")
     parser.add_argument("--config", type=str, default=str(PROJECT_ROOT / "configs" / "fimiston_config.yaml"))
-    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs_fimiston"))
+    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs" / "fimiston_v1" / "model"))
     args = parser.parse_args()
 
     cfg = load_config(args.config)

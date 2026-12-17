@@ -1,0 +1,7 @@
+Feature_Group,Mean_Abs_SHAP,Share_Pct,Mean_SHAP_HighGrade,Mean_SHAP_Background
+3D Neighbor Geometry,0.03279,27.14,0.0208,-0.00444
+Neighbor Lithology,0.03131,25.92,0.01448,-0.00677
+Elevation (Z),0.01773,14.68,0.00341,0.00458
+Easting (X),0.01422,11.77,-0.00958,-0.00455
+Northing (Y),0.01396,11.56,-0.00907,0.00484
+Depth Below Surface,0.01079,8.93,-0.00027,0.00569

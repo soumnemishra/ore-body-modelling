@@ -267,7 +267,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Fimiston 3D Lithology + Gold Orebody Pipeline")
     parser.add_argument("--config", type=str, default=str(PROJECT_ROOT / "configs" / "fimiston_config.yaml"))
     parser.add_argument("--data-dir", type=str, default=str(PROJECT_ROOT / "data"))
-    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs_fimiston"))
+    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs" / "fimiston_v1" / "model"))
     parser.add_argument("--skip-cv", action="store_true", help="Skip 5-fold cross-validation")
     parser.add_argument("--from-checkpoints", action="store_true", help="Load existing checkpoints from output-dir")
     return parser.parse_args()

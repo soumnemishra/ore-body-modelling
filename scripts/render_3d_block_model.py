@@ -853,10 +853,10 @@ def render_interactive_studio_html(
 
 def main():
     parser = argparse.ArgumentParser(description="Studio-grade 3D geological block and orebody renderer")
-    parser.add_argument("--npz", type=str, default=str(PROJECT_ROOT / "outputs_fimiston" / "voxel_model_3d_v3.npz"))
+    parser.add_argument("--npz", type=str, default=str(PROJECT_ROOT / "outputs" / "fimiston_v1" / "model" / "voxel_model_3d_v3.npz"))
     parser.add_argument("--config", type=str, default=str(PROJECT_ROOT / "configs" / "fimiston_config.yaml"))
     parser.add_argument("--data-dir", type=str, default=str(PROJECT_ROOT / "data"))
-    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs_fimiston" / "orebody_geometry"))
+    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs" / "fimiston_v1" / "model" / "orebody_geometry"))
     args = parser.parse_args()
 
     cfg = load_config(args.config)

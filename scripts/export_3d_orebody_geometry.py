@@ -409,10 +409,10 @@ def plot_all_42_drillholes_map(collars_df: pd.DataFrame, comp_df: pd.DataFrame, 
 
 def main():
     parser = argparse.ArgumentParser(description="Export 3D orebody solid meshes integrated with Lithology-Au associations")
-    parser.add_argument("--npz", type=str, default=str(PROJECT_ROOT / "outputs_fimiston" / "voxel_model_3d_v3.npz"))
+    parser.add_argument("--npz", type=str, default=str(PROJECT_ROOT / "outputs" / "fimiston_v1" / "model" / "voxel_model_3d_v3.npz"))
     parser.add_argument("--config", type=str, default=str(PROJECT_ROOT / "configs" / "fimiston_config.yaml"))
     parser.add_argument("--data-dir", type=str, default=str(PROJECT_ROOT / "data"))
-    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs_fimiston" / "orebody_geometry"))
+    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs" / "fimiston_v1" / "model" / "orebody_geometry"))
     parser.add_argument("--smooth-sigma", type=float, default=0.55)
     args = parser.parse_args()
 

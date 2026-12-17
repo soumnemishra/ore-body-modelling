@@ -21,3 +21,22 @@ build/
 *.log
 .DS_Store
 Thumbs.db
+
+# Heavy generated 3D HTML viewers, PyTorch checkpoints, voxel archives & CAD meshes
+# (Reproducible locally via scripts/ and work_fimiston_modelling/run_pipeline.ps1)
+work_fimiston_modelling/outputs/*.html
+work_fimiston_modelling/outputs/**/*.html
+work_fimiston_modelling/outputs/*.pt
+work_fimiston_modelling/outputs/*.npz
+work_fimiston_modelling/outputs/**/*.obj
+work_fimiston_modelling/outputs/**/*.stl
+work_fimiston_modelling/outputs/**/*.ply
+outputs/fimiston_v1/highgrade_2ppm/*.html
+outputs/fimiston_v1/highgrade_2ppm/*.pt
+outputs/fimiston_v1/highgrade_2ppm/*.npz
+outputs/fimiston_v1/highgrade_2ppm/*.obj
+outputs/fimiston_v1/highgrade_2ppm/*.stl
+outputs/fimiston_v1/highgrade_2ppm/*.ply
+outputs/paterson/mt_sears/interactive_3d_block_studio.html
+outputs/fimiston_v1/model/orebody_geometry/interactive_3d_block_studio.html
+outputs/fimiston_v1/model/orebody_geometry/interactive_3d_orebody_heatmap.html

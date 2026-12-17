@@ -766,10 +766,10 @@ def build_interactive_3d_grade_tonnage(
 
 def main():
     parser = argparse.ArgumentParser(description="Fimiston Sections, Ore Grade & Tonnage + Interactive 3D Viewer")
-    parser.add_argument("--npz", type=str, default=str(PROJECT_ROOT / "outputs_fimiston" / "voxel_model_3d_v3.npz"))
+    parser.add_argument("--npz", type=str, default=str(PROJECT_ROOT / "outputs" / "fimiston_v1" / "model" / "voxel_model_3d_v3.npz"))
     parser.add_argument("--config", type=str, default=str(PROJECT_ROOT / "configs" / "fimiston_config.yaml"))
     parser.add_argument("--data-dir", type=str, default=str(PROJECT_ROOT / "data"))
-    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs_fimiston" / "sections_tonnage"))
+    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs" / "fimiston_v1" / "model" / "sections_tonnage"))
     args = parser.parse_args()
 
     out_dir = Path(args.output_dir)

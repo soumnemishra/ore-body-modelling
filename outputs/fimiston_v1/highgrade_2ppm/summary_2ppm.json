@@ -1,0 +1,22 @@
+{
+  "target_cutoff_ppm": 2.0,
+  "total_composites": 3852,
+  "positive_2ppm_composites": 74,
+  "positive_rate_pct": 1.92,
+  "positive_holes": 7,
+  "oof_optimal_threshold": 0.2,
+  "delineation_threshold": 0.5,
+  "core_2ppm_recall_before_cond_pct": 100.0,
+  "core_2ppm_recall_after_cond_pct": 100.0,
+  "upsampled_2ppm_recall_before_cond_pct": 100.0,
+  "upsampled_2ppm_recall_after_cond_pct": 100.0,
+  "classified_2ppm_voxels_hi": 919,
+  "classified_2ppm_mesh_vol_m3": 2767053.9,
+  "classified_2ppm_surface_area_m2": 330828.5,
+  "classified_2ppm_tonnage_Mt": 10.1885,
+  "classified_2ppm_mean_au_ppm": 0.5079,
+  "classified_2ppm_au_koz": 166.37,
+  "classified_2ppm_pca_azimuth_deg": 336.8,
+  "classified_2ppm_pca_plunge_deg": 21.0,
+  "elapsed_min": 0.1
+}

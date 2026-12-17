@@ -1,0 +1,19 @@
+Parameter,Mean_Abs_SHAP,Share_Pct,Corr_Value_vs_SHAP,Mean_SHAP_in_2ppm,Mean_SHAP_in_Barren
+Alt: Pyrite zone,0.0645,16.37,0.941,0.1126,-0.02902
+Alt: Carbonate zone,0.05094,12.93,-0.127,0.11204,-0.02188
+Alt: Unaltered,0.04861,12.34,-0.385,0.09525,-0.02732
+Elevation (RL m),0.03862,9.81,-0.332,0.07699,-0.02103
+Depth Below Surface (m),0.03847,9.77,0.321,0.07667,-0.02113
+Easting (m),0.0378,9.6,-0.147,0.08293,-0.01763
+Alt: Chlorite zone,0.01889,4.8,-0.584,0.03247,-0.01239
+Northing (m),0.01431,3.63,-0.383,0.0303,-0.00529
+Nearest Hole XY (norm),0.01272,3.23,0.502,0.00537,0.00379
+Lith: Porphyry intrusive,0.01014,2.57,0.239,-0.01456,0.00389
+Lith: Felsic / Volcano-sedimentary,0.0099,2.51,0.327,-0.02017,0.00405
+Lith: Sediments,0.0098,2.49,0.024,-0.01645,0.00364
+Lith: Dolerite,0.00859,2.18,0.058,0.00502,-0.00255
+Alt: Actinolite zone,0.00842,2.14,0.086,-0.01828,-0.00084
+Nearest Aniso Dist (norm),0.00804,2.04,0.45,-0.0027,0.0037
+Lith: Basalt,0.00778,1.98,0.36,0.00993,-0.00583
+Lith: Shear / Vein Zone,0.00431,1.09,0.467,0.00282,-0.00134
+Lith: Regolith,0.00208,0.53,0.588,-0.00251,0.00058

@@ -179,7 +179,7 @@ def main():
     # Paths
     #this specify the data directory and out put directory for the pipeline 
     data_dir = Path(args.data_dir) if args.data_dir else PROJECT_ROOT / "data"
-    output_dir = Path(args.output_dir) if args.output_dir else PROJECT_ROOT / "outputs"
+    output_dir = Path(args.output_dir) if args.output_dir else PROJECT_ROOT / "outputs" / "paterson" / "mt_sears"
     #create the output directory if it doesn't exist
     output_dir.mkdir(parents=True, exist_ok=True)
 

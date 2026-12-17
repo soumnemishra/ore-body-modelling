@@ -1,0 +1,14 @@
+                          precision    recall  f1-score   support
+
+                Andesite       0.76      1.00      0.86        32
+                  Basalt       0.95      0.91      0.93      1829
+                Dolerite       0.92      0.93      0.92      1385
+    Felsic volcanic rock       0.87      1.00      0.93       135
+      Porphyry intrusive       0.32      0.68      0.44        57
+                Regolith       0.91      0.97      0.94       238
+               Sediments       0.48      0.22      0.30       139
+Volcano-sedimentary rock       0.60      1.00      0.75        37
+
+                accuracy                           0.90      3852
+               macro avg       0.73      0.84      0.76      3852
+            weighted avg       0.90      0.90      0.90      3852

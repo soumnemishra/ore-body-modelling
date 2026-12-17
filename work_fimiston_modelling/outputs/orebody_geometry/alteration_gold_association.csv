@@ -1,0 +1,6 @@
+Alteration,Model_Tonnage_Mt,Model_Mean_Au_ppm,Model_Ore_ge_0.5ppm_Mt,Model_Ore_ge_0.5ppm_Au_koz,Drillhole_Samples,Drillhole_Mean_Au_ppm,Drillhole_Hit_ge_0.5ppm_Pct
+Pyrite zone,68.803,0.4226,22.189,453.45,106,1.6267,68.87
+Carbonate zone,2593.136,0.139,165.065,4412.48,1139,0.2099,13.43
+Chlorite zone,858.018,0.0645,7.973,166.47,413,0.0346,2.18
+Actinolite zone,192.444,0.0331,0.0,0.0,83,0.0509,1.2
+Unaltered,5027.009,0.0715,94.746,1957.39,1910,0.0969,3.56

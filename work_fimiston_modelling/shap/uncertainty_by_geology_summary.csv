@@ -1,0 +1,16 @@
+Group_Type,Category,Voxels,Mean_Au_Std,Mean_Lith_Entropy
+Distance_Band,0-100 m,18642,0.1144,0.2138
+Distance_Band,100-250 m,34653,0.1287,0.2303
+Distance_Band,250-550 m,44990,0.145,0.2552
+Vein_Type,No Vein,47322,0.1465,0.2421
+Vein_Type,Quartz Veins,5476,0.1096,0.2544
+Vein_Type,Carbonate Veins,10846,0.1284,0.2539
+Vein_Type,Quartz-Carbonate Veins,34641,0.1209,0.2264
+Host_Lithology,Andesite,135,0.0597,0.357
+Host_Lithology,Basalt,58299,0.1407,0.2163
+Host_Lithology,Dolerite,31582,0.12,0.242
+Host_Lithology,Felsic volcanic rock,1657,0.0703,0.2401
+Host_Lithology,Porphyry intrusive,6029,0.1567,0.4212
+Host_Lithology,Regolith,22,0.0618,0.0718
+Host_Lithology,Sediments,439,0.106,0.372
+Host_Lithology,Volcano-sedimentary rock,122,0.076,0.3602

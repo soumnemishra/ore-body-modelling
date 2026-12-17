@@ -1,0 +1,8 @@
+Model,Log10 RMSE,Log10 MAE,Log10 R2,ppm MAE,ppm RMSE,Spearman r,Ore ROC-AUC,Pred Mean ppm
+"3D Anisotropic IDW (Linear, 16-NN)",0.9565,0.8061,-1.3026,0.365,1.6548,0.1045,0.4284,0.2327
+"3D Anisotropic IDW (Log10, 32-NN)",0.7059,0.5629,-0.254,0.2314,1.5882,0.1689,0.4284,0.0712
+Random Forest (4D + Grade kNN),1.0192,0.8973,-1.6141,0.3272,1.5897,-0.0728,0.4719,0.1947
+HistGradientBoosting (4D + Grade kNN),1.0713,0.9292,-1.8885,0.3643,1.597,-0.1363,0.4424,0.2381
+GeoGradeResAttnNet (Raw Neural),0.6708,0.4946,-0.1323,0.2164,1.588,0.1867,0.4703,0.0482
+Stage 3 Hybrid Blend (45% Neural + 55% IDW),0.9746,0.8387,-1.3902,0.3566,1.615,0.1153,0.4703,0.2283
+Reconstructed 3D Grade Grid (Unconditioned),0.8832,0.6977,-0.5075,0.423,2.7374,-0.0136,0.4187,0.1112

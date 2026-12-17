@@ -1014,10 +1014,10 @@ All five modeling profiles (`outputs/`, `outputs_grouped_mt_sears/`, `outputs_fu
 1. **Mt Sears Prospect (`outputs/` & `outputs_grouped_mt_sears/`):** Across `248` boreholes (`4,018` 5 m composites) on the `48×48×32` core grid (`73,728` voxels), TPS-RBF topography cleanly clips `14,379` air voxels (`0` rock-in-air violations) and the `850 m` support mask clips `21,951` undrilled corner voxels, leaving `37,398` supported subsurface voxels (`5.79 × 10⁹ m³`, `15,352.8 Mt` dominated by `Schist` at `58.7%` and `Sandstone` at `36.1%`). Harmonizing the raw lithology column into the aligned grouped `ROCK_TYPE` schema improved 5-fold hole-grouped CV accuracy from `69.41%` to **`72.60%`** and Macro-F1 from `0.3996` to **`0.5072`**, while borehole conditioning raised hard-data honor from `79.7%` to **`97.1%`**.
 2. **Full Paterson Province (`outputs_full_province/`):** Scaling to `72,236` composites across `24` lithology classes (`60×60×36` grid, `6,000 m` support mask) yielded `90.24%` Stage 1 Cover/Basement accuracy (`0.67%` cover-in-basement leakage), `69.91%` 3-fold hole-grouped CV lithology accuracy (`Kappa = 0.5752`), and `20,990` supported regional voxels.
 
-![Figure 9.1: Paterson Mt Sears Validated Cross-Sections and Uncertainty/Infill Targets](outputs/01_v3_validated_cross_sections_and_uncertainty.png)
+![Figure 9.1: Paterson Mt Sears Validated Cross-Sections and Uncertainty/Infill Targets](../outputs/paterson/mt_sears/01_v3_validated_cross_sections_and_uncertainty.png)
 *Figure 9.1: Actual execution output from `outputs/01_v3_validated_cross_sections_and_uncertainty.png` showing E–W, N–S, and Plan slices overlaid with borehole logs, Cover–Basement unconformity contour, and Top-10 entropy-ranked infill targets.*
 
-![Figure 9.2: Mt Sears Blind-Hole 3D Cross-Check and Unconformity Elevation Scatter](outputs_validation/01_blind_hole_3d_validation_slices.png)
+![Figure 9.2: Mt Sears Blind-Hole 3D Cross-Check and Unconformity Elevation Scatter](../outputs/paterson/validation/01_blind_hole_3d_validation_slices.png)
 *Figure 9.2: Actual blind-hole validation evidence from `outputs_validation/01_blind_hole_3d_validation_slices.png` overlaying solely the 50 hidden blind boreholes onto the unconditioned 80%-hole 3D volume alongside the unconformity residual scatter (`MAE = 4.84 m`, `RMSE = 7.01 m`).*
 
 ### 9.3 Fimiston Gold Deposit 3D Lithology, Grade–Tonnage, and CAD Geometry Results
@@ -1042,7 +1042,7 @@ Both Fimiston workflows model `42` boreholes (`3,852` 2.0 m composites) on an `8
 ![Figure 9.3: Fimiston Grade–Tonnage Curves and SHAP Feature Attributions](technical_report_diagrams/fig6_grade_tonnage_and_shap.png)
 *Figure 9.3: Verified Fimiston grade–tonnage curves comparing v1 and v2 configurations alongside Exact Coalition Shapley and Pure-Geology KernelSHAP attributions (`technical_report_diagrams/fig6_grade_tonnage_and_shap.png`).*
 
-![Figure 9.4: Fimiston 3D Studio Cutaway Block and Sculpted Orebody Render](outputs_fimiston/orebody_geometry/3d_model_studio_render.png)
+![Figure 9.4: Fimiston 3D Studio Cutaway Block and Sculpted Orebody Render](../outputs/fimiston_v1/model/orebody_geometry/3d_model_studio_render.png)
 *Figure 9.4: Actual 4-view shaded 3D studio render from `outputs_fimiston/orebody_geometry/3d_model_studio_render.png` illustrating the cutaway geological block, 3D gold-grade distribution, Marching-Cubes orebody shoots (`0.3–2.0 g/t`), and full solid.*
 
 On the exported closed 3D CAD wireframes (`outputs_fimiston/orebody_geometry/orebody_geometry_metrics.csv`), the `0.5 g/t` orebody solid comprises `39,224` vertices and `77,976` triangles with a Divergence-Theorem closed mesh volume of `118.42 × 10⁶ m³`, surface area `7.49 × 10⁶ m²`, and principal PCA orientation `056.1°` azimuth plunging `57.4°`.
@@ -1054,7 +1054,7 @@ On the exported closed 3D CAD wireframes (`outputs_fimiston/orebody_geometry/ore
   - *Exact Coalition Shapley* (verified efficiency error `<= 3.6e-7`) reveals that both neural grade models rely predominantly on **Neighbor Au Grade & Halo** (`58.59%` attribution share in `GeoGradeResAttnNet`; `78.28%` in `GeoHighGradeNet`), followed by 3D spatial coordinates (`X`, `Z`, `Y`, `Depth`: `32.48%` combined in `GeoGradeResAttnNet`) and neighbor lithology/alteration (`3.75%–6.58%`).
   - *Pure-Geology KernelSHAP* (excluding all neighbor Au assay features) isolates **Pyrite-zone hydrothermal alteration** as the single strongest non-assay predictor (`16.37%` share, strong positive correlation `r = +0.941`), followed by Carbonate zone (`12.93%`), Unaltered rock (`12.34%`, `r = -0.385`), and Elevation/Depth (`9.81%` / `9.77%`). As explicitly recorded in `shap_summary.json`, SHAP explains predictive model behavior and does not independently prove causal hydrothermal genesis.
 
-![Figure 9.5: Fimiston SHAP Interpretability Analysis](outputs_fimiston_shap/01_fimiston_shap_analysis.png)
+![Figure 9.5: Fimiston SHAP Interpretability Analysis](../outputs/fimiston_v1/shap/01_fimiston_shap_analysis.png)
 *Figure 9.5: Actual SHAP interpretability report figure from `outputs_fimiston_shap/01_fimiston_shap_analysis.png`.*
 
 ### 9.5 Performance and Computational Observations

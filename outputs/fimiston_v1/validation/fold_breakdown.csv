@@ -1,0 +1,5 @@
+Fold,Blind_Holes,Blind_Composites,Supported_3D_Voxels,Strat_Acc_Pct,Hier_Lith_Acc_Pct,Hier_Macro_F1,Voxel_Lith_Acc_Pct,Voxel_Macro_F1,Strat_Inversion_Pct
+1,12,2449,33,98.69,77.79,0.3823,3.03,0.0294,0.32
+2,10,618,523,100.0,84.14,0.393,91.78,0.3088,0.61
+3,10,434,0,90.78,32.49,0.1814,,,0.0
+4,10,351,306,100.0,91.45,0.5651,90.85,0.6124,0.01

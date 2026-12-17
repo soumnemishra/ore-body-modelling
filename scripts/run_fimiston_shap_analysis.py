@@ -503,10 +503,10 @@ def _compute_voxel_uncertainty_audit(npz_path: Path, class_names: List[str]) -> 
 def main():
     parser = argparse.ArgumentParser(description="Fimiston SHAP Interpretability & Uncertainty Quantification")
     parser.add_argument("--config", type=str, default=str(PROJECT_ROOT / "configs" / "fimiston_config.yaml"))
-    parser.add_argument("--models-dir", type=str, default=str(PROJECT_ROOT / "outputs_fimiston"))
+    parser.add_argument("--models-dir", type=str, default=str(PROJECT_ROOT / "outputs" / "fimiston_v1" / "model"))
     parser.add_argument("--hg-ckpt", type=str, default="")
     parser.add_argument("--npz", type=str, default="")
-    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs_fimiston_shap"))
+    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs" / "fimiston_v1" / "shap"))
     parser.add_argument("--mc-passes", type=int, default=5)
     parser.add_argument("--n-pos", type=int, default=20)
     parser.add_argument("--n-neg", type=int, default=20)

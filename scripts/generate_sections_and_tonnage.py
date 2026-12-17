@@ -343,9 +343,9 @@ def plot_tonnage_summary(
 
 def main():
     parser = argparse.ArgumentParser(description="Generate Horizontal & Vertical Sections + Volume/Tonnage from 3D NPZ Model")
-    parser.add_argument("--npz", type=str, default=str(PROJECT_ROOT / "outputs" / "voxel_model_3d_v3.npz"))
+    parser.add_argument("--npz", type=str, default=str(PROJECT_ROOT / "outputs" / "paterson" / "mt_sears" / "voxel_model_3d_v3.npz"))
     parser.add_argument("--config", type=str, default=str(PROJECT_ROOT / "configs" / "default_config.yaml"))
-    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs" / "sections_tonnage"))
+    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs" / "paterson" / "mt_sears" / "sections_tonnage"))
     args = parser.parse_args()
 
     out_dir = Path(args.output_dir)

@@ -432,8 +432,8 @@ def _build_2ppm_interactive_html(
 def main():
     parser = argparse.ArgumentParser(description="Fimiston Dedicated 2.0 ppm High-Grade Orebody Pipeline")
     parser.add_argument("--config", type=str, default=str(PROJECT_ROOT / "configs" / "fimiston_config.yaml"))
-    parser.add_argument("--npz", type=str, default=str(PROJECT_ROOT / "outputs_fimiston" / "voxel_model_3d_v3.npz"))
-    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs_fimiston_2ppm"))
+    parser.add_argument("--npz", type=str, default=str(PROJECT_ROOT / "outputs" / "fimiston_v1" / "model" / "voxel_model_3d_v3.npz"))
+    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs" / "fimiston_v1" / "highgrade_2ppm"))
     parser.add_argument("--delineation-th", type=float, default=0.50, help="Probability cutoff for final 3-D 2.0 ppm domain delineation")
     parser.add_argument("--recompute-exports-only", action="store_true", help="Reuse saved 4-fold CSVs & fimiston_2ppm_model_3d.npz to regenerate domain exports")
     args = parser.parse_args()

@@ -1,0 +1,7 @@
+Model,Accuracy (%),Balanced Acc (%),Macro F1,Weighted F1,Cohen Kappa
+3D Anisotropic IDW,40.76,27.44,0.2661,0.4458,0.2498
+Random Forest (4D + kNN),41.04,25.53,0.2716,0.4596,0.239
+HistGradientBoosting (4D + kNN),32.4,26.04,0.2595,0.3961,0.1479
+Geo-ResAttnCapsNet+ v3 (Ungated),74.95,35.74,0.3442,0.7041,0.5829
+Geo-ResAttnCapsNet+ v3 (Hierarchical),74.95,35.74,0.3442,0.7041,0.5829
+Reconstructed 3D Voxel Grid (Unconditioned),88.05,40.02,0.2647,0.8737,0.7544

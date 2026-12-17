@@ -1,0 +1,8 @@
+Rock_Type,Model_2ppm_Voxels,Model_2ppm_Vol_Mm3,Model_2ppm_Ton_Mt,Model_2ppm_Au_koz,Model_Share_of_2ppm_Ton_Pct,Model_Share_of_2ppm_Metal_Pct,Model_P_2ppm_given_Lith_Pct,Model_2ppm_Enrichment_Lift,Model_Mean_Au_in_2ppm_ppm,DH_Total_Composites,DH_2ppm_Composites,DH_Share_of_2ppm_Pct,DH_Share_of_2ppm_Metal_Pct,DH_P_2ppm_given_Lith_Pct,DH_2ppm_Enrichment_Lift,DH_Mean_Au_in_2ppm_ppm
+Basalt,826,3.156,9.1527,132.12,89.83,79.41,0.17,1.43,0.449,1812,38,51.35,33.22,2.1,1.09,3.966
+Dolerite,86,0.329,0.9694,32.19,9.51,19.35,0.04,0.3,1.033,1360,27,36.49,48.89,1.99,1.03,8.213
+Regolith,2,0.008,0.0149,0.58,0.15,0.35,0.26,2.26,1.202,238,3,4.05,4.83,1.26,0.66,7.3
+Shear / Vein Zone,1,0.004,0.0105,0.32,0.1,0.19,0.03,0.29,0.951,58,2,2.7,2.85,3.45,1.79,6.473
+Porphyry intrusive,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,50,2,2.7,3.77,4.0,2.08,8.555
+Felsic / Volcano-sedimentary,2,0.008,0.0208,0.87,0.2,0.52,0.0,0.04,1.307,195,1,1.35,5.97,0.51,0.27,27.1
+Sediments,2,0.008,0.0203,0.29,0.2,0.18,3.57,30.68,0.448,139,1,1.35,0.47,0.72,0.37,2.11

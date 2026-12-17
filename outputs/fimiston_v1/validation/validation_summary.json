@@ -1,0 +1,27 @@
+{
+  "study_area": "Fimiston Gold Deposit (Kalgoorlie)",
+  "protocol": "4-Fold Stratified Hole-Grouped Blind Holdout (1 deep diamond hole group + ~25% IAC holes per fold)",
+  "total_holes": 42,
+  "total_composites": 3852,
+  "classes": [
+    "Basalt",
+    "Dolerite",
+    "Felsic / Volcano-sedimentary",
+    "Porphyry intrusive",
+    "Regolith",
+    "Sediments",
+    "Shear / Vein Zone"
+  ],
+  "oof_stage1_strat_acc_pct": 98.13,
+  "unconditioned_3d_lith_n": 862,
+  "unconditioned_3d_grade_n": 862,
+  "true_mean_au_ppm": 0.2146,
+  "unconf_summary": {
+    "unconf_holes_n": 1,
+    "unconf_mae_m": 210.36,
+    "unconf_rmse_m": 210.36,
+    "topo_mae_m": 0.32
+  },
+  "mean_strat_inversion_pct": 0.23,
+  "elapsed_min": 18.87
+}

@@ -11,12 +11,11 @@ This workspace is isolated from `outputs_fimiston/` and configured specifically 
 work_fimiston_modelling/
 ├── README.md               # This guide and command reference
 ├── run_pipeline.ps1        # PowerShell runner targeting this working folder
+├── reports/                # Final modelling, research methodology & mineralization classification reports (.md/.docx + figures/)
 ├── outputs/                # Trained checkpoints, voxel_model_3d_v3.npz, CV & 7-rule audit
 │   ├── sections_tonnage/   # Horizontal/vertical sections & grade-tonnage curves
 │   └── orebody_geometry/   # 3D meshes (.obj/.stl/.ply), 3D block studio renders & HTML viewers
-├── validation/             # Blind-hole cross-check benchmarks
-├── highgrade_2ppm/         # Dedicated >= 2.0 ppm high-grade classifier outputs
-└── shap/                   # Exact Shapley & KernelSHAP feature attribution outputs
+└── shap/                   # Exact Shapley, Pure-Geology KernelSHAP & Uncertainty SHAP outputs
 ```
 
 ## Quick Commands (Run from Repository Root)

@@ -333,7 +333,7 @@ def _plot_fimiston_validation(
 def main():
     parser = argparse.ArgumentParser(description="Fimiston Stratified Hole-Grouped Validation & Baselines")
     parser.add_argument("--config", type=str, default=str(PROJECT_ROOT / "configs" / "fimiston_config.yaml"))
-    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs_fimiston_validation"))
+    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs" / "fimiston_v1" / "validation"))
     args = parser.parse_args()
 
     t0 = time.time()

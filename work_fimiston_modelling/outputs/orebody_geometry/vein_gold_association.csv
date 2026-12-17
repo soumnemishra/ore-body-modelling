@@ -1,0 +1,5 @@
+Vein_Type_Code,Vein_Type,Vein_Occurrence,Model_Tonnage_Mt,Model_Mean_Au_ppm,Model_Potential_1to2ppm_Mt,Model_Prospect_ge2ppm_Mt,Model_Prospect_ge2ppm_Au_koz,DH_Intervals,DH_Mean_Au_ppm,DH_Potential_Count,DH_Prospect_Count
+1,Quartz Veins,1,476.491,0.3043,22.477,6.139,442.43,344,0.6682,42,26
+3,Quartz-Carbonate Veins,1,3100.688,0.0693,0.053,0.033,3.27,1282,0.123,17,27
+2,Carbonate Veins,1,968.279,0.0905,0.022,0.0,0.0,412,0.0471,2,3
+0,No Vein,0,4193.951,0.0866,1.513,0.023,3.26,1613,0.1121,17,17

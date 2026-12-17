@@ -1,0 +1,6 @@
+Alteration,Model_2ppm_Voxels,Model_2ppm_Vol_Mm3,Model_2ppm_Ton_Mt,Model_2ppm_Au_koz,Model_Share_of_2ppm_Ton_Pct,Model_Share_of_2ppm_Metal_Pct,Model_P_2ppm_given_Alt_Pct,Model_2ppm_Enrichment_Lift,Model_Mean_Au_in_2ppm_ppm,DH_Total_Composites,DH_2ppm_Composites,DH_Share_of_2ppm_Pct,DH_P_2ppm_given_Alt_Pct,DH_2ppm_Enrichment_Lift,DH_Mean_Au_in_2ppm_ppm
+Pyrite zone,495,1.891,5.485,82.11,53.83,49.35,8.06,69.23,0.466,106,32,43.24,30.19,15.71,4.818
+Carbonate zone,86,0.329,0.9633,29.46,9.45,17.71,0.04,0.31,0.951,1166,29,39.19,2.49,1.29,6.245
+Unaltered,324,1.238,3.5846,53.46,35.18,32.14,0.07,0.61,0.464,2040,11,14.86,0.54,0.28,10.383
+Chlorite zone,11,0.042,0.1219,1.0,1.2,0.6,0.01,0.12,0.255,457,1,1.35,0.22,0.11,2.11
+Actinolite zone,3,0.011,0.0338,0.34,0.33,0.21,0.02,0.15,0.317,83,1,1.35,1.2,0.63,2.02

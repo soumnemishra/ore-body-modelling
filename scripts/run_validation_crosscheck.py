@@ -60,7 +60,7 @@ from src.training.validation_suite import (
 def main():
     parser = argparse.ArgumentParser(description="Blind-Hole 3D Model Cross-Check")
     parser.add_argument("--config", type=str, default=str(PROJECT_ROOT / "configs" / "grouped_mt_sears_config.yaml"))
-    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs_validation"))
+    parser.add_argument("--output-dir", type=str, default=str(PROJECT_ROOT / "outputs" / "paterson" / "validation"))
     parser.add_argument("--test-size", type=float, default=0.20)
     args = parser.parse_args()
 
